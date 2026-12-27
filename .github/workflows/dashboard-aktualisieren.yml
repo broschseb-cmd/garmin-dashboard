@@ -1,23 +1,18 @@
 # Holt die Garmin-Daten und veröffentlicht das Dashboard auf GitHub Pages.
 # Solange das Secret GARMIN_PERSONAL_API_KEY fehlt, laufen erfundene Beispieldaten.
 name: Dashboard aktualisieren
+# Der Taktgeber erkennt an diesem Titel, welche Art von Abruf zuletzt lief (abruf/takt.py)
+run-name: ${{ inputs.umfang == 'schnell' && 'Schneller Abruf' || 'Vollständiger Abruf' }}
 
 on:
-  schedule:
-    # Von 5 bis 22 Uhr alle zehn Minuten nur die letzten Tage. Versetzt zur vollen
-    # Stunde, weil GitHub dann oft überlastet ist
-    - cron: "3-59/10 5-21 * * *"
-      timezone: "Europe/Berlin"
-    # Nachts alle zwei Stunden
-    - cron: "3 22,0,2,4 * * *"
-      timezone: "Europe/Berlin"
-    # Morgens und abends der vollständige Abruf
-    - cron: "17 6 * * *"
-      timezone: "Europe/Berlin"
-    - cron: "17 19 * * *"
-      timezone: "Europe/Berlin"
-  # Bei Bedarf: Knopf "Run workflow" auf der Actions-Seite
+  # Regelmäßig durch taktgeber.yml, bei Bedarf über den Knopf "Run workflow" auf der Actions-Seite
   workflow_dispatch:
+    inputs:
+      umfang:
+        description: "schnell holt nur die letzten sieben Tage"
+        type: choice
+        options: [vollstaendig, schnell]
+        default: vollstaendig
   # Nach jeder Änderung an Code oder Trainingseinstellungen
   push:
     branches: [main]
@@ -73,7 +68,7 @@ jobs:
         id: abruf
         env:
           GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
-          IST_SCHNELL: ${{ github.event.schedule == '3-59/10 5-21 * * *' || github.event.schedule == '3 22,0,2,4 * * *' }}
+          IST_SCHNELL: ${{ inputs.umfang == 'schnell' }}
         run: |
           if [ -n "$GARMIN_PERSONAL_API_KEY" ]; then
             rueckgabe=0
@@ -116,14 +111,19 @@ jobs:
       - uses: actions/deploy-pages@v5
         id: pages
 
-  # In öffentlichen Repositories schaltet GitHub Zeitpläne nach 60 Tagen ohne Änderung ab.
-  # Erneutes Einschalten soll diese Frist neu starten.
+  # In öffentlichen Repositories schaltet GitHub Workflows mit Zeitplan nach 60 Tagen ohne
+  # Änderung ab. Erneutes Einschalten soll diese Frist neu starten. Nur wenn der Taktgeber
+  # aktiv ist, damit ein von Hand angehaltener Taktgeber aus bleibt.
   zeitplan-erhalten:
-    if: github.event.schedule == '17 6 * * *'
+    if: github.event_name == 'workflow_dispatch' && inputs.umfang == 'vollstaendig'
     runs-on: ubuntu-latest
     permissions:
       actions: write
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/dashboard-aktualisieren.yml/enable" || echo "::warning::Zeitplan ließ sich nicht verlängern."
+        run: |
+          taktgeber="repos/$GITHUB_REPOSITORY/actions/workflows/taktgeber.yml"
+          if [ "$(gh api "$taktgeber" --jq .state)" = "active" ]; then
+            gh api -X PUT "$taktgeber/enable" || echo "::warning::Zeitplan ließ sich nicht verlängern."
+          fi

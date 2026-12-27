@@ -10,7 +10,7 @@ und zwar schon in den veröffentlichten Daten, damit die Wohnadresse nicht erken
 
 ## Ablauf
 
-1. GitHub Actions startet von 5 bis 22 Uhr alle zehn Minuten, nachts alle zwei Stunden, und holt die letzten sieben Tage. Um 6:17 und 19:17 Uhr lädt es alles neu (`.github/workflows/dashboard-aktualisieren.yml`).
+1. Der Taktgeber (`.github/workflows/taktgeber.yml`) startet von 5 bis 22 Uhr etwa alle zehn Minuten, nachts alle zwei Stunden einen schnellen Abruf der letzten sieben Tage. Ab 6:17 und 19:17 Uhr lädt er einmal alles neu. Den Abruf selbst macht `.github/workflows/dashboard-aktualisieren.yml`.
 2. `python -m abruf` holt die Daten und schreibt `website/daten/dashboard.json`.
 3. GitHub Pages veröffentlicht den Ordner `website/`.
 
@@ -19,6 +19,8 @@ und zwar schon in den veröffentlichten Daten, damit die Wohnadresse nicht erken
 1. **Settings > Pages > Source** auf **GitHub Actions** stellen.
 2. Garmin-Key als Secret `GARMIN_PERSONAL_API_KEY` anlegen (**Settings > Secrets and variables > Actions**).
    Ohne Key zeigt die Website erfundene Beispieldaten.
+3. **Settings > Environments > New environment**: Name `taktgeber`, **Wait timer** auf 9 Minuten.
+   Danach unter **Actions > Taktgeber** einmal **Run workflow** drücken. Anhalten: dort **Disable workflow**.
 
 ## Angaben ausblenden
 
@@ -38,6 +40,7 @@ In `konfiguration/training.json` auf `false` setzen:
 | `abruf/aufbereitung.py` | Umrechnung in das Format des Dashboards |
 | `abruf/strecken.py` | Strecken kürzen, Tempo je Kilometer, Pulszonen |
 | `abruf/letzter_stand.py` | Schneller Abruf ergänzt den veröffentlichten Stand |
+| `abruf/takt.py` | Zeitplan: welcher Abruf ist fällig? |
 | `abruf/feldliste.py` | Zeigt, welche Felder Garmin liefert (nur Namen) |
 | `abruf/erholung.py` | Einschätzung aus HFV, Ruhepuls und Schlaf |
 | `abruf/leistung.py` | Tempobereiche |

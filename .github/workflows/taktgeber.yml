@@ -1,0 +1,107 @@
+# Sorgt dafür, dass das Dashboard regelmäßig aktualisiert wird, weil GitHub geplante Läufe
+# bei diesem Repository nicht zuverlässig startet.
+#
+# Ablauf: warten, den nächsten Takt anstoßen, bei Bedarf einen Abruf starten.
+# Gewartet wird über die Wartezeit (Wait timer) des Environments "taktgeber". Dabei ist kein
+# Rechner belegt. Ohne diese Wartezeit bildet sich absichtlich keine Kette.
+#
+# Anhalten: Actions > Taktgeber > ... > Disable workflow
+name: Taktgeber
+
+on:
+  workflow_dispatch:
+  # Startet die Kette neu, falls sie einmal abgerissen ist
+  schedule:
+    - cron: "13,43 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/taktgeber.yml
+      - abruf/takt.py
+
+permissions: {}
+
+# Es gibt nie mehr als eine Kette: Ein Takt läuft, höchstens einer steht an,
+# und jeder weitere ersetzt den anstehenden.
+concurrency:
+  group: taktgeber
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      wartezeit: ${{ steps.environment.outputs.wartezeit }}
+    steps:
+      - name: Wartezeit des Environments lesen
+        id: environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for versuch in 1 2 3 4 5; do
+            if antwort=$(gh api "repos/$GITHUB_REPOSITORY/environments/taktgeber" 2>&1); then
+              wartezeit=$(jq '[.protection_rules[]? | select(.type == "wait_timer") | .wait_timer] | max // 0' <<< "$antwort")
+              break
+            elif grep -q "HTTP 404" <<< "$antwort"; then
+              wartezeit=0
+              break
+            fi
+            sleep 20
+          done
+          if [ -z "${wartezeit:-}" ]; then
+            echo "::error::Das Environment ließ sich nicht lesen."
+            exit 1
+          fi
+          if [ "$wartezeit" -lt 5 ]; then
+            echo "::notice::Es gibt noch keine Wartezeit: Settings > Environments > taktgeber > Wait timer: 9 Minuten."
+          fi
+          echo "wartezeit=$wartezeit" >> "$GITHUB_OUTPUT"
+
+  # Startet erst nach Ablauf der Wartezeit. Der nächste Takt steht an, bis dieser fertig ist
+  naechster-takt:
+    needs: pruefen
+    if: fromJSON(needs.pruefen.outputs.wartezeit) >= 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: taktgeber
+    permissions:
+      actions: write
+    steps:
+      - name: Nächsten Takt anstoßen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for versuch in 1 2 3 4 5; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/taktgeber.yml/dispatches" -f ref=main && exit 0
+            sleep 20
+          done
+          exit 1
+
+  # Läuft auch dann, wenn der nächste Takt nicht angestoßen werden konnte
+  abruf:
+    needs: [pruefen, naechster-takt]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fälligen Abruf starten
+        run: |
+          faellig=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/dashboard-aktualisieren.yml/runs?per_page=100" | python3 -m abruf.takt)
+          echo "Fällig: $faellig"
+          if [ "$faellig" != "nichts" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/dashboard-aktualisieren.yml/dispatches" -f ref=main -f "inputs[umfang]=$faellig"
+          fi
+      # Zweiter Versuch, damit die Kette eine Störung übersteht
+      - name: Kette retten
+        if: ${{ !cancelled() && needs.naechster-takt.result == 'failure' }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/taktgeber.yml/dispatches" -f ref=main
