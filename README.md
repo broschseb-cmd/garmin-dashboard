@@ -1,6 +1,6 @@
 # Garmin-Dashboard für Laufen und Schwimmen
 
-Holt alle zehn Minuten Trainingsdaten über Garmins offizielle Personal API, berechnet
+Holt tagsüber alle zehn Minuten Trainingsdaten über Garmins offizielle Personal API, berechnet
 daraus einen Vier-Wochen-Plan und veröffentlicht alles als Website auf GitHub Pages.
 
 **Repository und Website sind öffentlich.** Trainingsdaten stehen nie im Repository,
@@ -10,7 +10,7 @@ und zwar schon in den veröffentlichten Daten, damit die Wohnadresse nicht erken
 
 ## Ablauf
 
-1. GitHub Actions startet alle zehn Minuten und holt die letzten sieben Tage. Um 6:17 und 19:17 Uhr lädt es alles neu (`.github/workflows/dashboard-aktualisieren.yml`).
+1. GitHub Actions startet von 5 bis 22 Uhr alle zehn Minuten, nachts alle zwei Stunden, und holt die letzten sieben Tage. Um 6:17 und 19:17 Uhr lädt es alles neu (`.github/workflows/dashboard-aktualisieren.yml`).
 2. `python -m abruf` holt die Daten und schreibt `website/daten/dashboard.json`.
 3. GitHub Pages veröffentlicht den Ordner `website/`.
 

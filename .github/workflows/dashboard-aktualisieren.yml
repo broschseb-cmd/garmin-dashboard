@@ -4,8 +4,13 @@ name: Dashboard aktualisieren
 
 on:
   schedule:
-    # Alle zehn Minuten nur die letzten Tage, versetzt zur vollen Stunde, weil GitHub dann oft überlastet ist
-    - cron: "3-59/10 * * * *"
+    # Von 5 bis 22 Uhr alle zehn Minuten nur die letzten Tage. Versetzt zur vollen
+    # Stunde, weil GitHub dann oft überlastet ist
+    - cron: "3-59/10 5-21 * * *"
+      timezone: "Europe/Berlin"
+    # Nachts alle zwei Stunden
+    - cron: "3 22,0,2,4 * * *"
+      timezone: "Europe/Berlin"
     # Morgens und abends der vollständige Abruf
     - cron: "17 6 * * *"
       timezone: "Europe/Berlin"
@@ -68,7 +73,7 @@ jobs:
         id: abruf
         env:
           GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
-          IST_SCHNELL: ${{ github.event.schedule == '3-59/10 * * * *' }}
+          IST_SCHNELL: ${{ github.event.schedule == '3-59/10 5-21 * * *' || github.event.schedule == '3 22,0,2,4 * * *' }}
         run: |
           if [ -n "$GARMIN_PERSONAL_API_KEY" ]; then
             rueckgabe=0

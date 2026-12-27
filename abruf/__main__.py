@@ -115,6 +115,8 @@ def main() -> int:
     optionen.add_argument("--schnell", action="store_true", help="nur die letzten Tage holen und den Stand ergänzen")
     argumente = optionen.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    # Der Garmin-Client protokolliert Adressen samt Kennung der Einheiten, das Protokoll ist aber öffentlich
+    logging.getLogger("garmin_personal_api").setLevel(logging.WARNING)
 
     konfiguration = lade_konfiguration()
     jetzt = datetime.now(ZoneInfo(konfiguration.zeitzone))
