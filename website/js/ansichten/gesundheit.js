@@ -3,8 +3,9 @@
 import { zeitraumBeginn } from "../auswertung.js";
 import { liniendiagramm, saeulendiagramm } from "../diagramme.js";
 import { abschnitt, html, karte, kennzahlen } from "../elemente.js";
-import { stundenUndMinuten, tagUndDatum, uhrzeit, zahl } from "../format.js";
+import { stundenUndMinuten, tagUndDatum, zahl } from "../format.js";
 import { tageskarten } from "./tageskarten.js";
+import { verlaufsdiagramm } from "./verlauf.js";
 
 const SCHLAFPHASEN = [
   { feld: "tief_s", name: "Tiefschlaf", farbe: "color-mix(in oklab, var(--schwimmen) 100%, var(--karte))" },
@@ -12,14 +13,6 @@ const SCHLAFPHASEN = [
   { feld: "leicht_s", name: "Leichtschlaf", farbe: "color-mix(in oklab, var(--schwimmen) 40%, var(--karte))" },
   { feld: "wach_s", name: "Wach", farbe: "var(--schrift-leise)" },
 ];
-
-function tagesverlauf(titel, untertitel, werte, farbe, einheit) {
-  return liniendiagramm({
-    titel, untertitel, farbe, spaltentitel: titel, zeittitel: "Uhrzeit",
-    punkte: werte.map(([minute, wert]) => ({ minute, wert })),
-    format: (w) => `${zahl(w)}${einheit}`, zeitwert: (p) => p.minute, zeitformat: (p) => uhrzeit(p.minute),
-  });
-}
 
 function letzteNacht(nacht) {
   if (!nacht) return html("p", { class: "leerstand" }, "Es liegt noch keine Nacht vor.");
@@ -42,6 +35,7 @@ function letzteNacht(nacht) {
 
 export function gesundheit(daten, wochen, zeitraumwahl) {
   if (daten.erholung.stufe === "verborgen") return [abschnitt({ titel: "Gesundheit" }, html("p", { class: "leerstand" }, "Diese Werte sind ausgeblendet."))];
+  const heute = daten.verlaeufe?.[daten.heute] ?? {};
   const beginn = zeitraumBeginn(daten.heute, wochen);
   const tage = daten.gesundheit.filter((tag) => tag.datum >= beginn);
   const reihe = (feld) => tage.filter((tag) => tag[feld] != null).map((tag) => ({ datum: tag.datum, wert: tag[feld] }));
@@ -64,8 +58,8 @@ export function gesundheit(daten, wochen, zeitraumwahl) {
   return [
     abschnitt({ titel: "Heute" },
       html("div", { class: "raster-karten" },
-        karte(7, tagesverlauf("Puls im Tagesverlauf", "Mittel über zehn Minuten", daten.heute_verlauf?.puls ?? [], "var(--laufen)", "")),
-        karte(5, tagesverlauf("Body Battery", "0 ist leer, 100 ist voll", daten.heute_verlauf?.energie ?? [], "var(--koerper)", ""))),
+        karte(7, verlaufsdiagramm("puls", heute.puls ?? [])),
+        karte(5, verlaufsdiagramm("energie", heute.energie ?? []))),
       tageskarten(daten)),
     abschnitt({ titel: "Schlaf und Erholung", rechts: zeitraumwahl }, html("div", { class: "raster-karten" },
       karte(5, letzteNacht(daten.gesundheit.findLast((tag) => tag.schlaf_h != null))),

@@ -16,6 +16,7 @@ ZEITRAUM_TAGE = 365
 MESSABSTAND_S = 5
 # Nur die jüngsten Läufe bekommen eine Aufzeichnung, das genügt für Ansicht und Tests
 TAGE_MIT_AUFZEICHNUNG = 28
+TAGE_MIT_VERLAUF = 30
 # (Wochentag, Sport, Rolle, Anteil am Wochenumfang)
 WOCHENMUSTER = [
     (0, "schwimmen", "technik", 0.45),
@@ -126,6 +127,29 @@ def _erzeuge_tageswerte(datum: str, welle: float, fortschritt: float, zufall: ra
     }
 
 
+def _ergaenze_verlauf(rohdaten: dict[str, Any], tag: date, stunden: int, zufall: random.Random) -> None:
+    """Erfindet Puls und Body Battery eines Tages im Abstand von zehn Minuten."""
+    mitternacht = datetime(tag.year, tag.month, tag.day, tzinfo=ZoneInfo("Europe/Berlin")).timestamp() * 1000
+    zeiten = [int(mitternacht + minute * 60_000) for minute in range(0, stunden * 60, 10)]
+    rohdaten["puls_tage"].append({
+        "calendarDate": tag.isoformat(),
+        "heartRateValueDescriptors": [{"key": "timestamp", "index": 0}, {"key": "heartrate", "index": 1}],
+        "heartRateValues": [
+            [zeit, round((50 if i < 42 else 68) + 6 * math.sin(i / 5) + zufall.gauss(0, 3))] for i, zeit in enumerate(zeiten)
+        ],
+    })
+    rohdaten["energie_tage"].append({
+        "date": tag.isoformat(),
+        "bodyBatteryValueDescriptorDTOList": [
+            {"bodyBatteryValueDescriptorIndex": 0, "bodyBatteryValueDescriptorKey": "timestamp"},
+            {"bodyBatteryValueDescriptorIndex": 1, "bodyBatteryValueDescriptorKey": "bodyBatteryLevel"},
+        ],
+        "bodyBatteryValuesArray": [
+            [zeit, round(35 + i * 1.2) if i < 42 else round(85 - (i - 42) * 0.38)] for i, zeit in enumerate(zeiten)
+        ],
+    })
+
+
 def erzeuge_rohdaten(heute: date) -> dict[str, Any]:
     """Erzeugt ein Jahr Training. Der feste Startwert macht das Ergebnis wiederholbar."""
     zufall = random.Random(42)
@@ -190,22 +214,9 @@ def erzeuge_rohdaten(heute: date) -> dict[str, Any]:
         a["activityId"]: erzeuge_messpunkte(a) for a in rohdaten["aktivitaeten"]
         if a["activityType"]["typeKey"] == "running" and a["startTimeLocal"] >= aufzeichnung_ab
     }
-    # Heutiger Verlauf bis 18 Uhr
-    mitternacht = datetime(heute.year, heute.month, heute.day, tzinfo=ZoneInfo("Europe/Berlin")).timestamp() * 1000
-    zeiten = [int(mitternacht + minute * 60_000) for minute in range(0, 18 * 60, 10)]
-    rohdaten["puls_heute"] = [{
-        "heartRateValueDescriptors": [{"key": "timestamp", "index": 0}, {"key": "heartrate", "index": 1}],
-        "heartRateValues": [
-            [zeit, round((50 if i < 42 else 68) + 6 * math.sin(i / 5) + zufall.gauss(0, 3))] for i, zeit in enumerate(zeiten)
-        ],
-    }]
-    rohdaten["energie_heute"] = [{
-        "bodyBatteryValueDescriptorDTOList": [
-            {"bodyBatteryValueDescriptorIndex": 0, "bodyBatteryValueDescriptorKey": "timestamp"},
-            {"bodyBatteryValueDescriptorIndex": 1, "bodyBatteryValueDescriptorKey": "bodyBatteryLevel"},
-        ],
-        "bodyBatteryValuesArray": [
-            [zeit, round(35 + i * 1.2) if i < 42 else round(85 - (i - 42) * 0.38)] for i, zeit in enumerate(zeiten)
-        ],
-    }]
+    rohdaten["puls_tage"], rohdaten["energie_tage"] = [], []
+    for tage_zurueck in range(TAGE_MIT_VERLAUF):
+        tag = heute - timedelta(days=tage_zurueck)
+        # Heute endet der erfundene Verlauf um 18 Uhr
+        _ergaenze_verlauf(rohdaten, tag, 24 if tage_zurueck else 18, zufall)
     return rohdaten

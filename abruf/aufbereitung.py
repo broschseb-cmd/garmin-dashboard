@@ -247,10 +247,10 @@ def bereite_gesundheit_auf(rohdaten: dict[str, list[dict]]) -> list[dict]:
     return [{"datum": datum, **{feld: tage[datum].get(feld) for feld in ALLE_TAGESFELDER}} for datum in sorted(tage)]
 
 
-def bereite_tagesverlauf_auf(antwort: dict | None, werteliste: str, spaltenliste: str, wort: str, zeitzone: str) -> list[list[int]]:
+def _bereite_tagesverlauf_auf(
+    antwort: dict, datum: str, werteliste: str, spaltenliste: str, wort: str, zeitzone: str
+) -> list[list[int]]:
     """Mittelt Messungen über zehn Minuten; Ergebnis: [Minute seit Mitternacht, Wert]."""
-    if not isinstance(antwort, dict):
-        return []
     spalten = _beschreibe_spalten(antwort.get(spaltenliste), "index")
     zeitspalte, wertspalte = _finde_spalte(spalten, "timestamp"), _finde_spalte(spalten, wort)
     if zeitspalte is None or wertspalte is None:
@@ -260,9 +260,27 @@ def bereite_tagesverlauf_auf(antwort: dict | None, werteliste: str, spaltenliste
         if len(zeile) <= max(zeitspalte, wertspalte) or not zeile[zeitspalte] or not _zahl(zeile[wertspalte]):
             continue
         ortszeit = datetime.fromtimestamp(zeile[zeitspalte] / 1000, ZoneInfo(zeitzone))
+        if ortszeit.date().isoformat() != datum:
+            continue
         minute = (ortszeit.hour * 60 + ortszeit.minute) // VERLAUF_SCHRITT_MIN * VERLAUF_SCHRITT_MIN
         abschnitte.setdefault(minute, []).append(zeile[wertspalte])
     return [[minute, round(sum(werte) / len(werte))] for minute, werte in sorted(abschnitte.items())]
+
+
+def bereite_verlaeufe_auf(rohdaten: dict[str, list[dict]], zeitzone: str) -> dict[str, dict[str, list[list[int]]]]:
+    """Verlauf von Puls und Body Battery je Kalendertag."""
+    verlaeufe: dict[str, dict] = {}
+    for antwort in rohdaten.get("puls_tage", []):
+        if datum := antwort.get("calendarDate"):
+            verlaeufe.setdefault(datum, {})["puls"] = _bereite_tagesverlauf_auf(
+                antwort, datum, "heartRateValues", "heartRateValueDescriptors", "heartrate", zeitzone
+            )
+    for antwort in rohdaten.get("energie_tage", []):
+        if datum := antwort.get("date"):
+            verlaeufe.setdefault(datum, {})["energie"] = _bereite_tagesverlauf_auf(
+                antwort, datum, "bodyBatteryValuesArray", "bodyBatteryValueDescriptorDTOList", "level", zeitzone
+            )
+    return verlaeufe
 
 
 def bereite_pulszonen_auf(rohdaten: list[dict]) -> list[int] | None:

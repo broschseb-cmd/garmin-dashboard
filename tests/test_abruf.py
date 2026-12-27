@@ -321,5 +321,18 @@ def test_aufzeichnungen_werden_uebernommen_statt_neu_geladen():
 
 
 def test_tagesverlauf_wird_auf_zehn_minuten_gemittelt():
-    verlauf = baue()["heute_verlauf"]
-    assert verlauf["puls"][0][0] == 0 and len(verlauf["puls"]) == len(verlauf["energie"]) == 108
+    verlaeufe = baue()["verlaeufe"]
+    assert len(verlaeufe) == 30 and len(verlaeufe["2026-12-22"]["puls"]) == 144
+    heute = verlaeufe[HEUTE.isoformat()]
+    assert heute["puls"][0][0] == 0 and len(heute["puls"]) == len(heute["energie"]) == 108
+
+
+def test_verlaeufe_bleiben_erhalten_und_laufen_nach_30_tagen_aus():
+    """Der schnelle Abruf holt nur heute, ältere Tage kommen aus dem letzten Stand."""
+    roh = erzeuge_rohdaten(HEUTE)
+    nur_heute = roh | {"puls_tage": roh["puls_tage"][:1], "energie_tage": roh["energie_tage"][:1]}
+    frueher = {"2026-12-22": {"puls": [[0, 50]]}, "2026-10-01": {"puls": [[0, 50]]}}
+    daten = baue_dashboard_daten(
+        nur_heute, lade_konfiguration(), HEUTE, datetime(2026, 12, 23, 7), False, fruehere_verlaeufe=frueher
+    )
+    assert list(daten["verlaeufe"]) == ["2026-12-22", "2026-12-23"]

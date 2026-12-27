@@ -28,6 +28,8 @@ TAGE_JE_ANFRAGE = 28
 AKTIVITAETEN_JE_SEITE = 100
 PAUSE_ZWISCHEN_ANFRAGEN_S = 1.0
 VERSUCHE_JE_ANFRAGE = 4
+# So viele Tage reichen Rückblick und Tagesansicht zurück
+VERLAUF_TAGE = 30
 # Blutsauerstoff gibt es nur tageweise
 SAUERSTOFF_TAGE = 7
 AUFZEICHNUNGEN_JE_LAUF = 40
@@ -127,11 +129,13 @@ def hole_rohdaten(
     aktivitaeten_tage: int = AKTIVITAETEN_ZEITRAUM_TAGE,
     gesundheit_tage: int = GESUNDHEIT_ZEITRAUM_TAGE,
     bekannte_aufzeichnungen: frozenset[tuple[str, str]] = frozenset(),
+    bekannte_verlaeufe: frozenset[str] = frozenset(),
     ist_vollstaendig: bool = True,
 ) -> dict[str, Any]:
     """Meldet sich an und sammelt alle Rohdaten für das Dashboard.
 
     bekannte_aufzeichnungen nennt (Datum, Uhrzeit) der Einheiten, deren Datei nicht mehr nötig ist.
+    bekannte_verlaeufe nennt die Tage, deren Pulsverlauf schon vorliegt.
     Der schnelle Abruf (ist_vollstaendig=False) spart Anfragen, die sich selten ändern.
     Der Key kommt aus der Umgebungsvariable GARMIN_PERSONAL_API_KEY.
     """
@@ -152,6 +156,11 @@ def hole_rohdaten(
 
         aktivitaeten = _hole_aktivitaeten(client, heute - timedelta(days=aktivitaeten_tage), heute)
         sauerstoff_tage = [heute - timedelta(days=n) for n in range(SAUERSTOFF_TAGE)] if ist_vollstaendig else []
+        verlauf_tage = [heute - timedelta(days=n) for n in range(VERLAUF_TAGE if ist_vollstaendig else 1)]
+        # Heute und gestern können sich noch ändern, ältere Tage nur einmal laden
+        puls_tage = [
+            tag for tag in verlauf_tage if tag >= heute - timedelta(days=1) or tag.isoformat() not in bekannte_verlaeufe
+        ]
         return {
             "aktivitaeten": aktivitaeten,
             "messpunkte": _hole_messpunkte(client, aktivitaeten, bekannte_aufzeichnungen),
@@ -169,9 +178,12 @@ def hole_rohdaten(
                 antwort for tag in sauerstoff_tage
                 if isinstance(antwort := _mit_wiederholung(lambda: client.get_daily_spo2(tag)), dict)
             ]),
-            # Heutiger Verlauf: je eine Antwort, zur einheitlichen Behandlung als Liste
-            "puls_heute": _hole_optional("Puls heute", lambda: [_mit_wiederholung(lambda: client.get_daily_heart_rate(heute))]),
-            "energie_heute": _hole_optional(
-                "Body Battery", lambda: _als_liste(_mit_wiederholung(lambda: client.get_daily_body_battery(heute, heute)))
-            ),
+            "puls_tage": _hole_optional("Pulsverlauf", lambda: [
+                antwort for tag in puls_tage
+                if isinstance(antwort := _mit_wiederholung(lambda: client.get_daily_heart_rate(tag)), dict)
+            ]),
+            "energie_tage": _hole_optional("Body Battery", lambda: [
+                eintrag for beginn, ende in _zeitabschnitte(verlauf_tage[-1], heute)
+                for eintrag in _als_liste(_mit_wiederholung(lambda: client.get_daily_body_battery(beginn, ende)))
+            ]),
         }

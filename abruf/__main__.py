@@ -18,7 +18,7 @@ from .aufbereitung import (
     bereite_aktivitaeten_auf,
     bereite_gesundheit_auf,
     bereite_pulszonen_auf,
-    bereite_tagesverlauf_auf,
+    bereite_verlaeufe_auf,
 )
 from .beispieldaten import erzeuge_rohdaten
 from .erholung import bewerte_erholung
@@ -35,6 +35,8 @@ from .trainingsplan import erstelle_plan
 ADRESSE_LETZTER_STAND = "https://broschseb-cmd.github.io/garmin-dashboard/daten/dashboard.json"
 # So viele Tage holt der schnelle Abruf neu. Eine Woche deckt verspätete Synchronisationen ab.
 SCHNELLABRUF_TAGE = 7
+# Tagesverläufe werden so lange aufgehoben, wie der Rückblick reicht
+VERLAUF_TAGE = 30
 # Eigener Rückgabewert: Nichts Neues, der veröffentlichte Stand soll stehen bleiben
 STAND_BEHALTEN = 75
 
@@ -47,6 +49,7 @@ def baue_dashboard_daten(
     ist_beispiel: bool,
     letzter_stand: dict | None = None,
     aufzeichnungen: list[dict] | None = None,
+    fruehere_verlaeufe: dict[str, dict] | None = None,
     geheimnis: str = "",
 ) -> dict:
     """Verbindet alle Schritte zu dem Datensatz, den die Website liest.
@@ -61,16 +64,12 @@ def baue_dashboard_daten(
         konfiguration.strecken_rand_ausblenden_m, geheimnis,
     )
     uebernimm_aufzeichnungen(aktivitaeten, aufzeichnungen or [])
-    heute_verlauf = {
-        "puls": bereite_tagesverlauf_auf(
-            next(iter(rohdaten.get("puls_heute", [])), None),
-            "heartRateValues", "heartRateValueDescriptors", "heartrate", konfiguration.zeitzone,
-        ),
-        "energie": bereite_tagesverlauf_auf(
-            next(iter(rohdaten.get("energie_heute", [])), None),
-            "bodyBatteryValuesArray", "bodyBatteryValueDescriptorDTOList", "level", konfiguration.zeitzone,
-        ),
-    }
+    # Neue Tage ergänzen die bekannten; ein Tag kann aus zwei Abrufen stammen
+    aeltester_tag = (heute - timedelta(days=VERLAUF_TAGE - 1)).isoformat()
+    verlaeufe = {datum: dict(tag) for datum, tag in (fruehere_verlaeufe or {}).items()}
+    for datum, tag in bereite_verlaeufe_auf(rohdaten, konfiguration.zeitzone).items():
+        verlaeufe.setdefault(datum, {}).update(tag)
+    verlaeufe = {datum: tag for datum, tag in sorted(verlaeufe.items()) if datum >= aeltester_tag}
     if letzter_stand:
         fenster_beginn = heute - timedelta(days=SCHNELLABRUF_TAGE)
         aktivitaeten = ergaenze_aktivitaeten(letzter_stand["aktivitaeten"], aktivitaeten, fenster_beginn)
@@ -89,7 +88,7 @@ def baue_dashboard_daten(
             {"datum": tag["datum"], "vo2max": tag["vo2max"]} for tag in gesundheit if tag["vo2max"] is not None
         ]
         erholung = {"stufe": "verborgen", "gruende": []}
-        heute_verlauf = {"puls": [], "energie": []}
+        verlaeufe = {}
         for einheit in plan["wochen"][0]["einheiten"]:
             einheit["hinweis"] = None
 
@@ -101,7 +100,7 @@ def baue_dashboard_daten(
         "gesundheit": gesundheit,
         "pulszonen": pulszonen,
         "erholung": erholung,
-        "heute_verlauf": heute_verlauf,
+        "verlaeufe": verlaeufe,
         # Alte Strecken gelten nur weiter, solange diese Einstellung gleich bleibt
         "strecken_rand_m": konfiguration.strecken_rand_ausblenden_m,
         "plan": plan,
@@ -131,6 +130,7 @@ def main() -> int:
     # Gleicher Randabstand heißt: Die bereits gekürzten Strecken dürfen bleiben
     gleicher_rand = (veroeffentlicht or {}).get("strecken_rand_m") == konfiguration.strecken_rand_ausblenden_m
     aufzeichnungen = [a for a in veroeffentlicht["aktivitaeten"] if "strecke" in a] if gleicher_rand else []
+    fruehere_verlaeufe = (veroeffentlicht or {}).get("verlaeufe", {})
     if letzter_stand and not gleicher_rand:
         letzter_stand = None
 
@@ -150,7 +150,9 @@ def main() -> int:
                     jetzt.date(), SCHNELLABRUF_TAGE, SCHNELLABRUF_TAGE, bekannte, ist_vollstaendig=False
                 )
             else:
-                rohdaten = hole_rohdaten(jetzt.date(), bekannte_aufzeichnungen=bekannte)
+                rohdaten = hole_rohdaten(
+                    jetzt.date(), bekannte_aufzeichnungen=bekannte, bekannte_verlaeufe=frozenset(fruehere_verlaeufe)
+                )
         except RequestException as fehler:
             print(f"Garmin ist nicht erreichbar ({type(fehler).__name__}).", file=sys.stderr)
             return STAND_BEHALTEN if argumente.schnell else 1
@@ -168,6 +170,7 @@ def main() -> int:
 
     daten = baue_dashboard_daten(
         rohdaten, konfiguration, jetzt.date(), jetzt, argumente.beispiel, letzter_stand, aufzeichnungen,
+        fruehere_verlaeufe,
         # Der Key ist das einzige Geheimnis und verlässt den Lauf nicht, er bestimmt nur den Versatz
         geheimnis=os.environ.get("GARMIN_PERSONAL_API_KEY", ""),
     )

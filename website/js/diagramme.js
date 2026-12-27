@@ -13,6 +13,8 @@ const MINDESTABSTAND_BESCHRIFTUNG = 58;
 const kurzinfo = document.getElementById("kurzinfo");
 
 function zeigeKurzinfo(x, y, wert, bezeichnung) {
+  // Ein offenes Fenster liegt über allem, deshalb muss die Kurzinfo hinein
+  (document.querySelector("dialog[open]") ?? document.body).append(kurzinfo);
   kurzinfo.replaceChildren(html("strong", null, wert), bezeichnung);
   kurzinfo.hidden = false;
   // Nicht über den Fensterrand hinausragen
@@ -60,13 +62,13 @@ function rasterlinien(werte, y, breite, format) {
     svg("text", { class: "achse", x: RAND.links - 8, y: y(wert) + 4, "text-anchor": "end" }, format(wert))));
 }
 
-function rahmen({ titel, untertitel, spalten, zeilen }, zeichne) {
+function rahmen({ titel, untertitel, spalten, zeilen, mitTabelle = true }, zeichne) {
   const flaeche = svg("svg", { role: "group", "aria-label": titel });
   beiBreite(flaeche, zeichne);
   return html("figure", { class: "diagramm" },
     html("figcaption", null, html("h3", null, titel), untertitel ? html("p", { class: "leise" }, untertitel) : null),
     flaeche,
-    html("details", null, html("summary", null, "Als Tabelle"), tabelle(spalten, zeilen)));
+    mitTabelle ? html("details", null, html("summary", null, "Als Tabelle"), tabelle(spalten, zeilen)) : null);
 }
 
 // ---------------------------------------------------------------- Säulen
@@ -78,8 +80,11 @@ function leerstand(titel, text) {
     html("p", { class: "leerstand" }, text));
 }
 
-/** Säulen je Woche oder Tag; punkte: [{ datum, wert, anzahl }]. Mit anzahl steht jede Säule für eine Woche. */
-export function saeulendiagramm({ titel, untertitel, punkte, farbe, format, achsenformat, spaltentitel = "Umfang", leertext = "Für diesen Zeitraum liegen noch keine Werte vor." }) {
+/**
+ * Säulen je Woche oder Tag; punkte: [{ datum, wert, anzahl }]. Mit anzahl steht jede Säule für eine Woche.
+ * beiKlick(punkt) macht die Säulen anklickbar.
+ */
+export function saeulendiagramm({ titel, untertitel, punkte, farbe, format, achsenformat, spaltentitel = "Umfang", leertext = "Für diesen Zeitraum liegen noch keine Werte vor.", beiKlick, mitTabelle = true }) {
   const jeWoche = punkte.some((p) => p.anzahl !== undefined);
   const spalten = [
     { titel: jeWoche ? "Woche ab" : "Datum", wert: (p) => kurzdatum(p.datum) },
@@ -92,7 +97,7 @@ export function saeulendiagramm({ titel, untertitel, punkte, farbe, format, achs
 
   if (!punkte.some((p) => p.wert > 0)) return leerstand(titel, leertext);
 
-  return rahmen({ titel, untertitel, spalten, zeilen: punkte.toReversed() }, (breite) => {
+  return rahmen({ titel, untertitel, spalten, zeilen: punkte.toReversed(), mitTabelle }, (breite) => {
     const groesster = Math.max(...punkte.map((p) => p.wert), 1);
     const werte = achsenwerte(0, groesster, ZEHNERSCHRITTE);
     const nullLinie = HOEHE - RAND.unten;
@@ -111,7 +116,10 @@ export function saeulendiagramm({ titel, untertitel, punkte, farbe, format, achs
       const bezeichnung = bezeichne(punkt);
       const zeige = (x, yPosition) => zeigeKurzinfo(x, yPosition, format(punkt.wert), bezeichnung);
       return svg("g", {
-        class: "saeule-ziel", tabindex: 0, role: "img", "aria-label": `${format(punkt.wert)}, ${bezeichnung}`,
+        class: beiKlick ? "saeule-ziel anklickbar" : "saeule-ziel", tabindex: 0, role: beiKlick ? "button" : "img",
+        onclick: beiKlick ? () => beiKlick(punkt) : null,
+        onkeydown: beiKlick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); beiKlick(punkt); } } : null,
+        "aria-label": `${format(punkt.wert)}, ${bezeichnung}`,
         onpointermove: (e) => zeige(e.clientX, e.clientY),
         onpointerleave: verbergeKurzinfo,
         onfocus: (e) => { const r = e.currentTarget.getBoundingClientRect(); zeige(r.x, r.y + 20); },
