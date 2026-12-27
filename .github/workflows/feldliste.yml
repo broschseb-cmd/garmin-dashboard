@@ -1,0 +1,22 @@
+# Zeigt, welche Datenfelder Garmin liefert. Das Protokoll enthält nur Feldnamen, keine Werte.
+name: Garmin-Felder anzeigen
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  felder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - env:
+          GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+        run: python -m abruf.feldliste 2>/dev/null
