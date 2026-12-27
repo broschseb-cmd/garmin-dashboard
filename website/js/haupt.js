@@ -60,7 +60,7 @@ function wechsle(ereignis) {
     if (bleibtImBereich && listenposition) document.querySelector(".einheitenliste").scrollTop = listenposition;
     else if (!bleibtImBereich) scrollTo(0, 0);
   };
-  if (document.startViewTransition && !bleibtImBereich) document.startViewTransition(aktualisiere);
+  if (document.startViewTransition && !bleibtImBereich) document.startViewTransition(aktualisiere).ready.catch(() => { /* schneller Wechsel bricht die Überblendung ab */ });
   else aktualisiere();
 }
 
