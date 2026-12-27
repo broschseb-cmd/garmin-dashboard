@@ -2,3 +2,5 @@
 garmin-connect-personal-api-python==1.1.0
 # Zeitzonendaten für Windows (Linux bringt sie selbst mit)
 tzdata
+# Garmins Leser für FIT-Dateien (Aufzeichnung der Strecken)
+garmin-fit-sdk==21.223.0

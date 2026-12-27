@@ -3,8 +3,10 @@
 name: Dashboard aktualisieren
 
 on:
-  # Zweimal täglich, nicht zur vollen Stunde, weil GitHub dann oft überlastet ist
   schedule:
+    # Alle zehn Minuten nur die letzten Tage, versetzt zur vollen Stunde, weil GitHub dann oft überlastet ist
+    - cron: "3-59/10 * * * *"
+    # Morgens und abends der vollständige Abruf
     - cron: "17 6 * * *"
       timezone: "Europe/Berlin"
     - cron: "17 19 * * *"
@@ -50,6 +52,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      neuer_stand: ${{ steps.abruf.outputs.neuer_stand }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,17 +65,33 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: Garmin-Daten abrufen und Plan berechnen
+        id: abruf
         env:
           GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+          IST_SCHNELL: ${{ github.event.schedule == '3-59/10 * * * *' }}
         run: |
           if [ -n "$GARMIN_PERSONAL_API_KEY" ]; then
-            python -m abruf
+            rueckgabe=0
+            if [ "$IST_SCHNELL" = "true" ]; then
+              python -m abruf --schnell || rueckgabe=$?
+            else
+              python -m abruf || rueckgabe=$?
+            fi
+            # 75 bedeutet: Garmin hat abgelehnt, der letzte gute Stand bleibt online
+            if [ "$rueckgabe" = "75" ]; then
+              echo "::warning::Kein neuer Stand von Garmin. Das Dashboard bleibt, wie es ist."
+              exit 0
+            elif [ "$rueckgabe" != "0" ]; then
+              exit "$rueckgabe"
+            fi
           else
             echo "::notice::Es liegt noch kein Garmin-Key vor, deshalb laufen Beispieldaten."
             python -m abruf --beispiel
           fi
+          echo "neuer_stand=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-pages-artifact@v5
+        if: steps.abruf.outputs.neuer_stand == 'true'
         with:
           path: website
           # Ältere Stände braucht niemand
@@ -79,6 +99,7 @@ jobs:
 
   veroeffentlichen:
     needs: daten
+    if: needs.daten.outputs.neuer_stand == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -93,7 +114,7 @@ jobs:
   # In öffentlichen Repositories schaltet GitHub Zeitpläne nach 60 Tagen ohne Änderung ab.
   # Erneutes Einschalten soll diese Frist neu starten.
   zeitplan-erhalten:
-    if: github.event_name == 'schedule'
+    if: github.event.schedule == '17 6 * * *'
     runs-on: ubuntu-latest
     permissions:
       actions: write

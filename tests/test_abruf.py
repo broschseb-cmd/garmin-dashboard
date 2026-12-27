@@ -8,10 +8,10 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from abruf import garmin_abruf
+from abruf import garmin_abruf, strecken
 from abruf.__main__ import baue_dashboard_daten
 from abruf.aufbereitung import bereite_aktivitaet_auf, bereite_gesundheit_auf
-from abruf.beispieldaten import erzeuge_rohdaten
+from abruf.beispieldaten import erzeuge_messpunkte, erzeuge_rohdaten
 from abruf.erholung import bewerte_erholung
 from abruf.konfiguration import Wettkampfziel, lade_konfiguration
 from abruf.trainingsplan import BLOCK_FAKTOREN, erstelle_plan, ordne_absolvierte_zu, plane_wochenumfaenge
@@ -59,9 +59,11 @@ def test_schwimmen_rechnet_je_100_m_und_ohne_bewegungszeit():
     assert (ergebnis["tempo_s"], ergebnis["bahnlaenge_m"], ergebnis["swolf"]) == (120, 25, None)
 
 
-@pytest.mark.parametrize("typ", ["cycling", "strength_training", None])
-def test_andere_sportarten_fallen_weg(typ):
-    assert bereite_aktivitaet_auf(GARMIN_LAUF | {"activityType": {"typeKey": typ}}) is None
+def test_andere_sportarten_erscheinen_auch_ohne_distanz():
+    kraft = {"activityType": {"typeKey": "strength_training"}, "duration": 1800, "startTimeLocal": "2026-12-22 08:00:00"}
+    ergebnis = bereite_aktivitaet_auf(kraft)
+    assert (ergebnis["sport"], ergebnis["art"], ergebnis["tempo_s"]) == ("andere", "Krafttraining", None)
+    assert bereite_aktivitaet_auf(GARMIN_LAUF | {"distance": 0}) is None
 
 
 def test_gesundheit_vertraegt_luecken():
@@ -159,7 +161,7 @@ def test_garmin_fehler_verraet_keine_antwort(monkeypatch, capsys):
 
     from abruf.__main__ import main
 
-    def scheitert(heute):
+    def scheitert(*_, **__):
         raise HttpError(status_code=400, method="GET", url="https://garmin.test/x", response_text="GEHEIM")
 
     monkeypatch.setattr(garmin_abruf, "hole_rohdaten", scheitert)
@@ -216,3 +218,108 @@ def test_garmin_abruf_blaettert_und_verkraftet_fehlende_gesundheitswerte(monkeyp
     assert len(rohdaten["tageswerte"]) == 7
     assert rohdaten["hfv"] == rohdaten["schlaf"] == []
     assert baue_dashboard_daten(rohdaten, lade_konfiguration(), HEUTE, datetime(2026, 12, 23), False)["plan"]
+
+
+def test_erholung_bleibt_mit_nur_einem_wert_vorlaeufig():
+    tag = dict(datum=HEUTE.isoformat(), hfv=67, hfv_unten=None, hfv_oben=None, ruhepuls=65, schlafwert=88)
+    assert bewerte_erholung([tag], HEUTE)["stufe"] == "vorlaeufig"
+
+
+def test_schneller_abruf_ergibt_dasselbe_wie_der_vollstaendige():
+    """Nur die letzte Woche plus veröffentlichter Stand muss dem vollen Abruf gleichen."""
+    konfiguration, erstellt = lade_konfiguration(), datetime(2026, 12, 23, 7)
+    alles = erzeuge_rohdaten(HEUTE)
+    voll = baue_dashboard_daten(alles, konfiguration, HEUTE, erstellt, False)
+    ab = (HEUTE - timedelta(days=7)).isoformat()
+    juengste = alles | {"aktivitaeten": [a for a in alles["aktivitaeten"] if a["startTimeLocal"][:10] >= ab]}
+    # Im letzten Stand steckt eine inzwischen gelöschte Einheit
+    stand = voll | {"aktivitaeten": [*voll["aktivitaeten"], voll["aktivitaeten"][-1] | {"datum": HEUTE.isoformat()}]}
+    assert baue_dashboard_daten(juengste, konfiguration, HEUTE, erstellt, False, stand) == voll
+
+
+def test_leere_werte_ueberschreiben_keine_vorhandenen():
+    from abruf.letzter_stand import ergaenze_gesundheit
+
+    ergebnis = ergaenze_gesundheit([{"datum": "2026-12-22", "hfv": 60}], [{"datum": "2026-12-22", "hfv": None}])
+    assert ergebnis == [{"datum": "2026-12-22", "hfv": 60}]
+
+
+def test_abgelehnter_schnellabruf_laesst_den_stand_stehen(monkeypatch, tmp_path):
+    from garmin_personal_api import HttpError
+
+    from abruf import __main__ as start
+
+    def scheitert(*_, **__):
+        raise HttpError(status_code=429, method="GET", url="https://garmin.test/x", response_text="")
+
+    ausgabe = tmp_path / "dashboard.json"
+    monkeypatch.setattr(start, "AUSGABEDATEI", ausgabe)
+    monkeypatch.setattr(start, "lade_letzten_stand", lambda adresse: {"ist_beispiel": False, "aktivitaeten": [], "strecken_rand_m": 300})
+    monkeypatch.setattr(garmin_abruf, "hole_rohdaten", scheitert)
+    monkeypatch.setattr("sys.argv", ["abruf", "--schnell"])
+    assert start.main() == start.STAND_BEHALTEN and not ausgabe.exists()
+
+
+def test_strecke_verraet_start_und_ziel_nicht():
+    """Kein veröffentlichter Punkt liegt näher als der Randabstand an Start oder Ziel."""
+    aktivitaet = erzeuge_rohdaten(HEUTE)["aktivitaeten"][-1] | {"distance": 9000, "duration": 3000, "averageHR": 140}
+    punkte = erzeuge_messpunkte(aktivitaet)
+    for geheimnis in ("a", "b", "c", "d"):
+        strecke = strecken.kuerze_strecke(punkte, 300, geheimnis)
+        alle = [tuple(p) for stueck in strecke for p in stueck]
+        assert 20 < len(alle) <= strecken.MAX_PUNKTE_JE_STRECKE + len(strecke)
+        for ende in (punkte[0]["ort"], punkte[-1]["ort"]):
+            assert min(strecken.abstand_m(p, ende) for p in alle) >= 299
+    # Bleibt der Lauf nahe am Start, erscheint gar keine Strecke
+    assert strecken.kuerze_strecke(punkte[:20], 300, "a") == []
+
+
+def test_oeffentliche_daten_enthalten_weder_kennung_noch_startkoordinaten():
+    daten = baue()
+    text = json.dumps(daten)
+    assert "activityId" not in text and "startLatitude" not in text and "52.4604" not in text
+    assert any(a.get("strecke") for a in daten["aktivitaeten"])
+    ohne_orte = json.dumps(baue(orte_zeigen=False))
+    assert "strecke\"" not in ohne_orte and "Berlin" not in ohne_orte
+
+
+def test_fit_datei_wird_gelesen():
+    """Schreibt mit Garmins eigenem Werkzeug eine Datei und liest sie zurück."""
+    import io
+    import zipfile
+    from datetime import timezone
+
+    from garmin_fit_sdk import Encoder, Profile
+
+    schreiber = Encoder()
+    beginn = datetime(2026, 12, 26, 11, tzinfo=timezone.utc)
+    schreiber.write_mesg({"mesg_num": Profile["mesg_num"]["FILE_ID"], "type": "activity", "time_created": beginn})
+    for sekunde in range(0, 700, 1):
+        schreiber.write_mesg({
+            "mesg_num": Profile["mesg_num"]["RECORD"], "timestamp": beginn + timedelta(seconds=sekunde),
+            "position_lat": round((52.5 + sekunde * 3 / 111_320) * 2**31 / 180), "position_long": round(13.4 * 2**31 / 180),
+            "distance": sekunde * 3.0, "heart_rate": 150,
+        })
+    zip_datei = io.BytesIO()
+    with zipfile.ZipFile(zip_datei, "w") as archiv:
+        archiv.writestr("lauf.fit", bytes(schreiber.close()))
+
+    punkte = strecken.lies_messpunkte(zip_datei.getvalue())
+    assert len(punkte) == 700 and punkte[0]["ort"] == pytest.approx((52.5, 13.4), abs=1e-5)
+    kilometer = strecken.berechne_kilometer(punkte)
+    assert len(kilometer) == 2 and kilometer[0]["tempo_s"] == pytest.approx(333, abs=1) and kilometer[0]["puls"] == 150
+    assert strecken.berechne_zonen(punkte, [100, 120, 140, 160, 180]) == [0, 0, 699, 0, 0]
+
+
+def test_aufzeichnungen_werden_uebernommen_statt_neu_geladen():
+    from abruf.letzter_stand import uebernimm_aufzeichnungen
+
+    neu = [{"datum": "2026-12-22", "beginn": "08:00", "zonen_s": [1]}]
+    alt = [{"datum": "2026-12-22", "beginn": "08:00", "strecke": [[1]], "kilometer": [], "zonen_s": [2], "belastung": 5}]
+    uebernimm_aufzeichnungen(neu, alt)
+    assert neu[0]["strecke"] == [[1]] and neu[0]["zonen_s"] == [2]
+
+
+def test_tagesverlauf_wird_auf_zehn_minuten_gemittelt():
+    verlauf = baue()["heute_verlauf"]
+    assert verlauf["puls"][0][0] == 0 and len(verlauf["puls"]) == len(verlauf["energie"]) == 108

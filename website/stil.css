@@ -1,147 +1,268 @@
-/* ---------- Schriften (liegen lokal, kein Abruf bei Dritten) ---------- */
-@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(schriften/barlow-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(schriften/barlow-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(schriften/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+/* ---------- Schrift (liegt lokal, kein Abruf bei Dritten) ---------- */
+@font-face{font-family:"Hanken Grotesk";font-weight:100 900;font-display:swap;src:url(schriften/hanken-grotesk-latin-wght-normal.woff2) format("woff2")}
 
-/* ---------- Farben: Tartanbahn und Schwimmbecken ---------- */
+/* ---------- Farben: Standard ist dunkel, der Knopf im Kopf stellt auf hell um.
+   light-dark(hell, dunkel) richtet sich nach color-scheme. Neutrale Flächen, Farbe tragen nur die Sportarten ---------- */
 :root{
-  color-scheme:light dark;
-  --grund:light-dark(#ffffff,#10171c);
-  --flaeche:light-dark(#f1f4f5,#182229);
-  --schrift:light-dark(#16211f,#eef3f4);
-  --schrift-leise:light-dark(#56636a,#a3b1b8);
-  --linie:light-dark(#dde3e5,#2b3840);
+  color-scheme:dark;
+  --grund:light-dark(#f2f4f4,#0e1214);
+  --karte:light-dark(#ffffff,#171c1f);
+  --vertieft:light-dark(#eef1f1,#222a2e);
+  --schrift:light-dark(#141b1d,#eef2f3);
+  --schrift-leise:light-dark(#5a666b,#a0adb3);
+  --linie:light-dark(#e3e8e9,#293236);
   --laufen:light-dark(#cf4526,#e8663f);
   --schwimmen:light-dark(#1479b0,#2f95cf);
-  /* Bahnflächen: immer dunkel genug für weiße Schrift */
-  --bahn-laufen:light-dark(#b93a1d,#8f2f1a);
-  --bahn-laufen-rest:light-dark(#8c2a14,#5a2013);
-  --bahn-schwimmen:light-dark(#0f6a9c,#10557c);
-  --bahn-schwimmen-rest:light-dark(#0a4a70,#0b3852);
+  /* Farbige Karten: immer dunkel genug für weiße Schrift */
+  --karte-laufen:light-dark(#c03d20,#97331c);
+  --karte-schwimmen:light-dark(#0f6a9c,#10587f);
   /* Pulszonen: ein Farbton, von leicht nach hart */
-  --zone1:#e9a08c;--zone2:#dc7a60;--zone3:#cf4526;--zone4:#a53318;--zone5:#74200c;
+  --zone1:light-dark(#e9a08c,#7d3421);--zone2:light-dark(#dc7a60,#a8452b);--zone3:light-dark(#cf4526,#d25a37);
+  --zone4:light-dark(#a53318,#ee8c6c);--zone5:light-dark(#74200c,#f8c3b1);
+  --radius-karte:20px;
+  --radius-innen:12px;
+  --innenabstand:24px;
+  --abstand:16px;
+
+  /* Gesundheit und übrige Sportarten */
+  --andere:light-dark(#8a6400,#b58a2a);
+  --koerper:light-dark(#0b7f68,#279e84);
 }
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--zone1:#7d3421;--zone2:#a8452b;--zone3:#d25a37;--zone4:#ee8c6c;--zone5:#f8c3b1}}
-:root[data-theme=dark]{--zone1:#7d3421;--zone2:#a8452b;--zone3:#d25a37;--zone4:#ee8c6c;--zone5:#f8c3b1}
 
 /* ---------- Grundlagen ---------- */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--grund);color:var(--schrift);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
-h1{font-size:28px}h2{font-size:34px}h3{font-size:22px}
+body{margin:0;background:var(--grund);color:var(--schrift);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:600;line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:28px;letter-spacing:-.02em}
+h3{font-size:17px}
 p{margin:0}
-.rahmen{max-width:1240px;margin-inline:auto;padding-inline:20px}
-.leise{color:var(--schrift-leise)}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--schwimmen);outline-offset:2px;border-radius:4px}
+.rahmen{width:100%;max-width:1240px;margin-inline:auto;padding-inline:24px}
+.leise{color:var(--schrift-leise)}
+:focus-visible{outline:3px solid var(--schwimmen);outline-offset:2px;border-radius:8px}
 
-/* ---------- Kopfzeile ---------- */
-.kopf{border-bottom:1px solid var(--linie)}
-.kopf-zeile{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 32px;padding-top:12px}
-nav{display:flex;gap:24px;overflow-x:auto}
-nav a{flex:none;display:flex;align-items:center;min-height:44px;text-decoration:none;color:var(--schrift-leise);border-bottom:3px solid transparent}
+/* ---------- Kopfzeile und Navigation ---------- */
+.kopf{position:sticky;top:0;z-index:5;background:var(--grund)}
+.kopf-zeile{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:72px}
+h1{display:flex;align-items:center;gap:12px;font-size:17px;white-space:nowrap}
+h1 svg{width:32px;height:24px;fill:none;stroke-width:4}
+nav{display:flex;gap:4px;padding:4px;background:var(--karte);border-radius:16px}
+nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding-inline:16px;border-radius:12px;text-decoration:none;font-size:15px;color:var(--schrift-leise);transition:background-color .15s,color .15s}
+.designwahl{display:grid;place-content:center;width:52px;height:52px;border:0;border-radius:16px;background:var(--karte);color:var(--schrift-leise);cursor:pointer}
+.designwahl:hover{color:var(--schrift)}
+.designwahl svg,nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav svg{display:none}
+/* Der Knopf zeigt, wohin er umschaltet */
+[data-theme=dark] .mond,[data-theme=light] .sonne{display:none}
 nav a:hover{color:var(--schrift)}
-nav a[aria-current]{color:var(--schrift);font-weight:600;border-color:var(--schrift)}
-.beispielhinweis{background:var(--flaeche);text-align:center;padding:8px 20px;font-size:15px}
+nav a[aria-current]{background:var(--schrift);color:var(--grund);font-weight:600}
+.beispielhinweis{background:var(--vertieft);text-align:center;padding:8px 24px;font-size:14px}
 .laden{padding-block:80px}
-.fuss{padding-block:28px 40px;color:var(--schrift-leise);font-size:15px}
+.fuss{padding-block:32px 40px;color:var(--schrift-leise);font-size:14px}
 
-/* ---------- Bahnen: Wochenfortschritt ---------- */
-.bahn{position:relative;color:#fff;overflow:hidden}
-.bahn.laufen{background:var(--bahn-laufen-rest)}
-.bahn.schwimmen{background:var(--bahn-schwimmen-rest)}
-.bahn-stand{position:absolute;inset:0 auto 0 0}
-.laufen .bahn-stand{background:var(--bahn-laufen)}
-.schwimmen .bahn-stand{background:var(--bahn-schwimmen)}
-/* Standmarke nur am Rand, damit sie keinen Text kreuzt */
-.bahn-stand::before,.bahn-stand::after{content:"";position:absolute;right:0;z-index:2;width:6px;height:28px;background:#fff}
-.bahn-stand::before{top:0}.bahn-stand::after{bottom:0}
-/* Kreidelinien der Laufbahn und Leine der Schwimmbahn */
-.bahn::before,.bahn::after{content:"";position:absolute;inset-inline:0;z-index:1}
-.bahn.laufen::before{top:12px;height:3px;background:#ffffffb3}
-.bahn.laufen::after{bottom:12px;height:3px;background:#ffffffb3}
-.bahn.schwimmen::before,.bahn.schwimmen::after{height:9px;background:repeating-linear-gradient(90deg,#fff 0 20px,transparent 20px 23px,#f2c230 23px 43px,transparent 43px 46px);border-radius:5px;opacity:.85}
-.bahn.schwimmen::before{top:10px}.bahn.schwimmen::after{bottom:10px}
-.bahn-inhalt{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 32px;padding-block:40px 38px}
-.bahn-zahl{font:600 clamp(52px,9vw,92px)/.9 "Barlow Condensed","Arial Narrow",sans-serif}
-.bahn-zahl small{font-size:.42em}
-.bahn-text{font-size:18px;max-width:34ch}
+/* ---------- Abschnitte und Karten ---------- */
+.abschnitt{padding-top:24px}
+.abschnitt+.abschnitt{padding-top:48px}
+.abschnitt-kopf{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
+.raster-karten{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--abstand)}
+.breite-4{grid-column:span 4}.breite-5{grid-column:span 5}.breite-6{grid-column:span 6}
+.breite-7{grid-column:span 7}.breite-8{grid-column:span 8}.breite-12{grid-column:span 12}
+.karte{background:var(--karte);border-radius:var(--radius-karte);padding:var(--innenabstand)}
+.zeitraum{display:flex;gap:4px;padding:4px;background:var(--karte);border-radius:16px}
+.zeitraum button{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border:0;background:none;color:var(--schrift-leise);border-radius:12px;cursor:pointer;transition:background-color .15s,color .15s}
+.zeitraum button:hover{color:var(--schrift)}
+.zeitraum button[aria-pressed=true]{background:var(--vertieft);color:var(--schrift);font-weight:600}
 
-/* ---------- Abschnitte ---------- */
-.abschnitt{padding-block:36px}
-.abschnitt.getoent{background:var(--flaeche)}
-.abschnitt-kopf{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:24px}
-.zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:36px 48px}
-.zeitraum{display:flex;gap:4px;border:0;margin:0;padding:0}
-.zeitraum button{font:inherit;min-height:44px;padding:0 14px;border:1px solid var(--linie);background:var(--grund);color:var(--schrift);border-radius:6px;cursor:pointer}
-.zeitraum button:hover{border-color:var(--schrift-leise)}
-.zeitraum button[aria-pressed=true]{background:var(--schrift);color:var(--grund);border-color:var(--schrift)}
+/* ---------- Diese Woche: Stadionrunde ---------- */
+.wochenkarte{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 40px;align-items:center}
+.stadion{position:relative}
+.stadion svg{display:block;width:100%;height:auto}
+.stadion path{fill:none;stroke-width:26;stroke-linecap:round}
+.stadion .spur{opacity:.16}
+.stadion .ziellinie{stroke:var(--karte);stroke-width:4;stroke-linecap:butt}
+.stadion-mitte{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.2}
+.stadion-mitte strong{font-size:clamp(28px,3.4vw,44px);font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stadion-mitte span{font-size:14px;color:var(--schrift-leise)}
+.sportstand{display:grid;gap:24px}
+.sportstand dt{display:flex;align-items:center;gap:8px;font-weight:600}
+.sportstand dl{margin:0}
+.sportstand dd{margin:0}
+.sportstand .gross{font-size:44px;font-weight:600;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.sportstand .gross small{font-size:20px;letter-spacing:0}
+.wochentage{grid-column:1/-1;list-style:none;margin:0;padding:20px 0 0;border-top:1px solid var(--linie);display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wochentag{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0;border-radius:var(--radius-innen);font-size:14px;color:var(--schrift-leise)}
+.wochentag.heute{background:var(--vertieft);color:var(--schrift);font-weight:600}
+.tagesmarken{display:flex;gap:4px;min-height:14px;align-items:center}
+.marke{width:14px;height:14px;border-radius:50%;border:2px solid var(--markenfarbe)}
+.marke.gemacht{background:var(--markenfarbe)}
+.marke.laufen,.sportpunkt.laufen{--markenfarbe:var(--laufen)}
+.marke.andere,.sportpunkt.andere{--markenfarbe:var(--andere)}
+.marke.schwimmen,.sportpunkt.schwimmen{--markenfarbe:var(--schwimmen);border-radius:4px}
+.legende{grid-column:1/-1;margin-top:-12px;font-size:14px;color:var(--schrift-leise);display:flex;flex-wrap:wrap;gap:4px 20px}
+.legende span{display:inline-flex;align-items:center;gap:8px}
+.legende .marke{--markenfarbe:var(--schrift-leise);width:12px;height:12px}
+
+/* ---------- Erholung ---------- */
+.erholungskarte{display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.erholung{display:flex;gap:14px;align-items:start;margin-top:16px}
+.erholung svg{flex:none;width:40px;height:40px}
+.erholung strong{font-size:20px;font-weight:600;line-height:1.2;display:block;margin-bottom:4px}
+.hinweisliste{margin:8px 0 0;padding-left:18px}
+.erholungskarte .kennzahlen{grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid var(--linie);padding-top:20px}
 
 /* ---------- Kennzahlen ---------- */
-.kennzahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:24px 28px;margin:0}
+.kennzahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:24px;margin:0}
 .kennzahlen div{display:flex;flex-direction:column}
-.kennzahlen dt{color:var(--schrift-leise);font-size:15px}
-.kennzahlen dd{margin:0;font:600 38px/1.15 "Barlow Condensed","Arial Narrow",sans-serif}
-.kennzahlen dd small{font-size:.55em}
-.kennzahlen .vergleich{font:400 15px/1.4 Barlow,system-ui,sans-serif;color:var(--schrift-leise)}
+.kennzahlen dt{color:var(--schrift-leise);font-size:14px}
+.kennzahlen dd{margin:0;font-size:28px;font-weight:600;line-height:1.25;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kennzahlen dd small{white-space:nowrap;font-size:15px;letter-spacing:0}
+.kennzahlen .vergleich{font-size:14px;font-weight:400;letter-spacing:0;color:var(--schrift-leise)}
+/* Auf den Sportseiten steht jede Zahl auf einer eigenen Karte, die erste in der Sportfarbe */
+.kennzahlen.karten{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--abstand)}
+.kennzahlen.karten>div{background:var(--karte);border-radius:var(--radius-karte);padding:20px;min-height:128px}
+.kennzahlen.karten dd{font-size:32px}
+.kennzahlen.karten dt{margin-bottom:auto;padding-bottom:12px}
+.kennzahlen.karten dd small{font-size:16px}
+.kennzahlen.karten .vergleich{font-size:14px}
+.kennzahlen.karten>div:first-child{color:#fff}
+.kennzahlen.laufen>div:first-child{background:var(--karte-laufen)}
+.kennzahlen.schwimmen>div:first-child{background:var(--karte-schwimmen)}
+.kennzahlen.karten>div:first-child :is(dt,.vergleich){color:#fff}
+
+/* ---------- Letzte Einheit ---------- */
+.letzte{display:flex;flex-direction:column;gap:20px;color:#fff}
+.letzte.laufen{background:var(--karte-laufen)}
+.letzte.schwimmen{background:var(--karte-schwimmen)}
+.letzte.andere{background:var(--vertieft);color:var(--schrift)}
+.letzte.andere .kennzahlen dt{color:var(--schrift-leise)}
+.letzte{text-decoration:none}
+.letzte .distanz{font-size:56px;font-weight:600;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.letzte .distanz small{font-size:22px;letter-spacing:0}
+.letzte .kennzahlen{grid-template-columns:1fr 1fr;gap:16px;margin-top:auto}
+.letzte .kennzahlen dt{color:#fff}
+.letzte .kennzahlen dd{font-size:22px}
+
+/* ---------- Heute: kleine Karten ---------- */
+.tageskarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--abstand);margin-top:var(--abstand)}
+.tageskarte{background:var(--karte);border-radius:var(--radius-karte);padding:20px;display:flex;flex-direction:column;gap:4px}
+.tageskarte .name{font-size:14px;color:var(--schrift-leise)}
+.tageskarte .wert{font-size:28px;font-weight:600;line-height:1.25;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tageskarte .wert small{font-size:15px;letter-spacing:0}
+.tageskarte .zusatz{font-size:14px;color:var(--schrift-leise)}
+.fortschritt{height:6px;border-radius:3px;background:var(--vertieft);overflow:hidden;margin-top:auto}
+.fortschritt span{display:block;height:100%;border-radius:3px;background:var(--koerper)}
+
+/* ---------- Einheiten: Liste und Einzelansicht ---------- */
+.einheitenliste{list-style:none;margin:0;padding:8px;max-height:760px;overflow-y:auto}
+.einheitenliste a{display:grid;grid-template-columns:12px 1fr auto;gap:0 12px;align-items:center;padding:12px;border-radius:var(--radius-innen);text-decoration:none}
+.einheitenliste a:hover,.einheitenliste a[aria-current]{background:var(--vertieft)}
+.einheitenliste .art{font-weight:600}
+.einheitenliste .menge{font-weight:600;font-variant-numeric:tabular-nums}
+.einheitenliste .wann{grid-column:2;font-size:14px;color:var(--schrift-leise)}
+.einheitenliste .dauer{font-size:14px;color:var(--schrift-leise);text-align:right;font-variant-numeric:tabular-nums}
+.einzelansicht{display:grid;gap:var(--abstand);align-content:start}
+.einzelkopf{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px}
+.einzelkopf .gross{font-size:44px;font-weight:600;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.streckenkarte{height:360px;border-radius:var(--radius-karte);background:var(--karte);isolation:isolate}
+[data-theme=dark] .streckenkarte .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.5) brightness(.95) contrast(.88)}
+.streckenkarte.leaflet-container{font:12px "Hanken Grotesk",system-ui,sans-serif}
+.streckenkarte .leaflet-control-attribution{background:var(--karte);color:var(--schrift-leise)}
+.streckenkarte .leaflet-control-attribution a,.streckenkarte .leaflet-bar a{color:var(--schrift)}
+.streckenkarte .leaflet-bar{border:0}
+.streckenkarte .leaflet-bar a{background:var(--karte);border-color:var(--linie)}
+.kilometer{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:6px;font-variant-numeric:tabular-nums}
+.kilometer li{display:grid;grid-template-columns:44px 1fr 48px 64px;gap:12px;align-items:center}
+.kilometer .balken{height:20px;border-radius:0 6px 6px 0;background:var(--balkenfarbe)}
+.kilometer .zahl,.kilometer .leise{font-size:15px}
 
 /* ---------- Diagramme ---------- */
 .diagramm{margin:0}
-.diagramm figcaption{margin-bottom:10px}
+.diagramm figcaption{margin-bottom:16px}
+.diagramm figcaption .leise{font-size:14px}
 .diagramm svg{display:block;width:100%;height:220px;overflow:visible;touch-action:pan-y}
+.leerstand{display:grid;place-content:center;min-height:180px;text-align:center;color:var(--schrift-leise);background:var(--vertieft);border-radius:var(--radius-innen);padding:24px;text-wrap:balance}
 .achse{fill:var(--schrift-leise);font-size:13px;font-variant-numeric:tabular-nums}
 .beschriftung{fill:var(--schrift);font-size:14px;font-weight:600}
 .raster{stroke:var(--linie)}
-.saeule{transition:opacity .12s}
+.saeule{transition:opacity .15s}
 .saeule-ziel:hover .saeule,.saeule-ziel:focus .saeule{opacity:.72}
 .saeule-ziel:focus{outline:none}
-details{margin-top:8px}
-summary{cursor:pointer;color:var(--schrift-leise);font-size:15px;min-height:32px;width:max-content}
-.kurzinfo{position:fixed;z-index:9;pointer-events:none;background:var(--schrift);color:var(--grund);padding:7px 11px;border-radius:6px;font-size:14px;line-height:1.35;max-width:240px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--schrift-leise);font-size:14px;min-height:32px;width:max-content}
+.kurzinfo{position:fixed;z-index:9;pointer-events:none;background:var(--schrift);color:var(--grund);padding:8px 12px;border-radius:10px;font-size:14px;line-height:1.35;max-width:240px}
 .kurzinfo strong{display:block;font-size:16px}
-.zonenbalken{display:flex;gap:2px;height:28px}
-.zonenbalken span{border-radius:4px}
-.zonenliste{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+.zonenbalken{display:flex;gap:2px;height:32px}
+.zonenbalken span{border-radius:6px}
+.zonenliste{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
 .zonenliste li{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center}
-.zonenliste i{width:14px;height:14px;border-radius:3px}
+.zonenliste i{width:14px;height:14px;border-radius:4px}
+.zonenliste strong{font-variant-numeric:tabular-nums}
 
 /* ---------- Tabellen ---------- */
 .rollbar{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
 th{font-weight:400;color:var(--schrift-leise);font-size:14px;text-align:left}
-th,td{padding:9px 16px 9px 0;border-bottom:1px solid var(--linie);white-space:nowrap}
+th,td{padding:10px 16px 10px 0;border-bottom:1px solid var(--linie);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
 .zahl{text-align:right}
 td:last-child,th:last-child{padding-right:0}
 
 /* ---------- Einheiten und Plan ---------- */
-.einheiten{list-style:none;margin:10px 0 0;padding:0}
-.einheit{display:grid;grid-template-columns:86px 1fr auto;gap:2px 16px;padding-block:14px;border-bottom:1px solid var(--linie)}
-.einheit:last-child{border-bottom:0}
-.einheit .tag{font-weight:600;white-space:nowrap}
-.einheit .titel{font-weight:600;display:flex;align-items:baseline;gap:8px}
-.sportpunkt{flex:none;width:11px;height:11px;border-radius:50%}
-.sportpunkt.laufen{background:var(--laufen)}.sportpunkt.schwimmen{background:var(--schwimmen);border-radius:2px}
-.einheit .umfang{font:600 22px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;text-align:right}
+.einheiten{list-style:none;margin:8px 0 0;padding:0}
+.einheit{display:grid;grid-template-columns:84px 1fr auto;gap:4px 16px;padding-block:16px;border-bottom:1px solid var(--linie)}
+.einheit:last-child{border-bottom:0;padding-bottom:0}
+.einheit .tag{white-space:nowrap;color:var(--schrift-leise)}
+.einheit .titel{font-weight:600;display:flex;align-items:center;gap:8px}
+.sportpunkt{flex:none;width:12px;height:12px;border-radius:50%;background:var(--markenfarbe)}
+.einheit .umfang{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .einheit .ablauf{grid-column:2/-1;max-width:62ch}
 .einheit .tempo{grid-column:2/-1;color:var(--schrift-leise)}
-.einheit .status{color:var(--schrift-leise);font-size:15px}
-.einheit.heute{background:var(--flaeche);margin-inline:-12px;padding-inline:12px;border-radius:6px}
-.wochen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:44px 56px}
-.woche header{border-bottom:3px solid var(--schrift);padding-bottom:10px}
-.erholung{display:flex;gap:16px;align-items:start}
-.erholung svg{flex:none;width:44px;height:44px}
-.hinweisliste{margin:6px 0 0;padding-left:18px}
+.einheit.heute .tag{color:var(--schrift);font-weight:600}
+.einheit.ausgelassen :is(.titel,.umfang){color:var(--schrift-leise);font-weight:400}
+.woche header{display:grid;gap:4px}
+.woche header h3{font-size:20px}
 
-@media (max-width:600px){
-  h2{font-size:29px}
-  nav{gap:18px}nav a{font-size:15px}
-  .einheit{grid-template-columns:76px 1fr auto;column-gap:8px}
-  .zeitraum button{padding-inline:11px}
-  .bahn-inhalt{padding-block:34px 32px}
+/* ---------- Kleinere Bildschirme ---------- */
+@media (max-width:1100px){
+  /* Zu eng für sechs Einträge neben Titel und Knopf */
+  h1 span{display:none}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.messwerte{margin-top:28px}
-.messwerte .kennzahlen{grid-template-columns:1fr 1fr}
+@media (max-width:960px){
+  nav a{padding-inline:12px}
+  .breite-4,.breite-5,.breite-7,.breite-8{grid-column:span 12}
+}
+@media (max-width:760px){
+  :root{--innenabstand:20px;--abstand:12px}
+  .rahmen{padding-inline:16px}
+  .breite-6{grid-column:span 12}
+  .kopf{position:static}
+  .kopf-zeile{min-height:60px}
+  h1 span{display:inline}
+  h2{font-size:24px}
+  .abschnitt{padding-top:12px}.abschnitt+.abschnitt{padding-top:40px}
+  .wochenkarte{grid-template-columns:minmax(0,1fr)}
+  .sportstand{grid-template-columns:1fr 1fr;gap:16px}
+  .sportstand .gross{font-size:34px}
+  .stadion-mitte strong{font-size:32px}
+  .kennzahlen,.kennzahlen.karten{grid-template-columns:1fr 1fr}
+  .kennzahlen.karten dd{font-size:28px}
+  .kennzahlen.karten>div:first-child{grid-column:1/-1}
+  .kennzahlen.karten>div{min-height:112px}
+  .einheit{grid-template-columns:72px 1fr auto;column-gap:8px}
+  .zeitraum{width:100%}.zeitraum button{flex:1;padding-inline:4px;min-height:44px}
+  /* Navigation als Leiste am unteren Rand, gut mit dem Daumen erreichbar */
+  nav{position:fixed;z-index:6;inset:auto 0 0;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:0;border-top:1px solid var(--linie)}
+  nav a{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:0;font-size:11px}
+  nav svg{display:block}
+  .designwahl{width:44px;height:44px}
+  .kopf-zeile{gap:12px}
+  .streckenkarte{height:280px}
+  .einheitenliste{max-height:420px}
+  .tageskarten{grid-template-columns:1fr 1fr}
+  nav a[aria-current]{background:none;color:var(--schrift)}
+  .fuss{padding-bottom:104px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}

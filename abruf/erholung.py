@@ -12,10 +12,12 @@ RUHEPULS_VERGLEICH_TAGE = 28
 RUHEPULS_ERHOEHUNG_SCHLAEGE = 5
 SCHLAFWERT_SCHWACH = 60
 MINDESTTAGE_FUER_VERGLEICH = 7
+# "Gut erholt" stützt sich auf mindestens zwei der drei Werte HFV, Ruhepuls und Schlaf
+MINDESTWERTE_FUER_GUT = 2
 
 
 def bewerte_erholung(gesundheit: list[dict], heute: date) -> dict:
-    """Gibt Stufe (gut, mittel, niedrig, unbekannt) und die Gründe zurück."""
+    """Gibt Stufe (gut, mittel, niedrig, vorlaeufig, unbekannt) und die Gründe zurück."""
     # Die Werte der letzten Nacht liegen je nach Synchronisation bei heute oder gestern
     juengste_tage = {heute.isoformat(), (heute - timedelta(days=1)).isoformat()}
     aktuelle = [tag for tag in gesundheit if tag["datum"] in juengste_tage]
@@ -58,5 +60,7 @@ def bewerte_erholung(gesundheit: list[dict], heute: date) -> dict:
 
     if vorhandene_werte == 0:
         return {"stufe": "unbekannt", "gruende": []}
+    if not warnzeichen and vorhandene_werte < MINDESTWERTE_FUER_GUT:
+        return {"stufe": "vorlaeufig", "gruende": []}
     stufe = {0: "gut", 1: "mittel"}.get(len(warnzeichen), "niedrig")
     return {"stufe": stufe, "gruende": warnzeichen}

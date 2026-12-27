@@ -37,8 +37,8 @@ export function tabelle(spalten, zeilen) {
 }
 
 /** Kennzahlenreihe; eintraege: [{ name, wert, einheit, vergleich }]. */
-export function kennzahlen(eintraege) {
-  return html("dl", { class: "kennzahlen" }, eintraege.map((eintrag) =>
+export function kennzahlen(eintraege, klasse = "") {
+  return html("dl", { class: `kennzahlen ${klasse}`.trim() }, eintraege.map((eintrag) =>
     html("div", null,
       html("dt", null, eintrag.name),
       html("dd", null, eintrag.wert, eintrag.einheit ? html("small", null, ` ${eintrag.einheit}`) : null),
@@ -46,11 +46,15 @@ export function kennzahlen(eintraege) {
 }
 
 /** Seitenabschnitt mit Überschrift und optionalem Bedienelement rechts. */
-export function abschnitt({ titel, untertitel, rechts, getoent }, ...inhalt) {
-  return html("section", { class: getoent ? "abschnitt getoent" : "abschnitt" },
-    html("div", { class: "rahmen" },
+export function abschnitt({ titel, untertitel, rechts }, ...inhalt) {
+  return html("section", { class: "abschnitt" },
       html("div", { class: "abschnitt-kopf" },
         html("div", null, html("h2", null, titel), untertitel ? html("p", { class: "leise" }, untertitel) : null),
         rechts),
-      ...inhalt));
+      ...inhalt);
+}
+
+/** Karte im Zwölf-Spalten-Raster; breite ist die Anzahl der Spalten. */
+export function karte(breite, ...inhalt) {
+  return html("div", { class: `karte breite-${breite}` }, ...inhalt);
 }

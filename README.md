@@ -1,15 +1,16 @@
 # Garmin-Dashboard für Laufen und Schwimmen
 
-Holt zweimal täglich Trainingsdaten über Garmins offizielle Personal API, berechnet
+Holt alle zehn Minuten Trainingsdaten über Garmins offizielle Personal API, berechnet
 daraus einen Vier-Wochen-Plan und veröffentlicht alles als Website auf GitHub Pages.
 
 **Repository und Website sind öffentlich.** Trainingsdaten stehen nie im Repository,
 aber auf der Website, einschließlich Startzeiten, Puls, HFV, Ruhepuls und Schlaf.
-Orte und Strecken werden nie veröffentlicht.
+Strecken erscheinen auf einer Karte von OpenStreetMap. Um Start und Ziel fehlt dabei ein Kreis,
+und zwar schon in den veröffentlichten Daten, damit die Wohnadresse nicht erkennbar ist.
 
 ## Ablauf
 
-1. GitHub Actions startet um 6:17 und 19:17 Uhr (`.github/workflows/dashboard-aktualisieren.yml`).
+1. GitHub Actions startet alle zehn Minuten und holt die letzten sieben Tage. Um 6:17 und 19:17 Uhr lädt es alles neu (`.github/workflows/dashboard-aktualisieren.yml`).
 2. `python -m abruf` holt die Daten und schreibt `website/daten/dashboard.json`.
 3. GitHub Pages veröffentlicht den Ordner `website/`.
 
@@ -24,6 +25,8 @@ Orte und Strecken werden nie veröffentlicht.
 In `konfiguration/training.json` auf `false` setzen:
 
 - `gesundheitsdaten_zeigen`: HFV, Ruhepuls und Schlaf
+- `orte_zeigen`: Ortsname und Strecke
+- `strecken_rand_ausblenden_m`: Mindestabstand der gezeigten Strecke zu Start und Ziel
 - `startzeiten_zeigen`: Uhrzeit der Einheiten
 
 ## Aufbau
@@ -33,6 +36,9 @@ In `konfiguration/training.json` auf `false` setzen:
 | `konfiguration/training.json` | Trainingstage, Startumfang, Ziel, sichtbare Angaben |
 | `abruf/garmin_abruf.py` | Anfragen an Garmin |
 | `abruf/aufbereitung.py` | Umrechnung in das Format des Dashboards |
+| `abruf/strecken.py` | Strecken kürzen, Tempo je Kilometer, Pulszonen |
+| `abruf/letzter_stand.py` | Schneller Abruf ergänzt den veröffentlichten Stand |
+| `abruf/feldliste.py` | Zeigt, welche Felder Garmin liefert (nur Namen) |
 | `abruf/erholung.py` | Einschätzung aus HFV, Ruhepuls und Schlaf |
 | `abruf/leistung.py` | Tempobereiche |
 | `abruf/trainingsplan.py` | Vier-Wochen-Plan |

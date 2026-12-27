@@ -1,27 +1,43 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <title>Laufen und Schwimmen</title>
-<meta name="claude:search" content="Trainings-Dashboard für Laufen und Schwimmen mit Wochenfortschritt als Laufbahn und Schwimmbahn, Umfang, Tempo, Pulszonen, Erholung und Vier-Wochen-Trainingsplan. Fitness-Tracker, Trainingstagebuch.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="Trainings-Dashboard für Laufen und Schwimmen mit Wochenfortschritt als Stadionrunde, Umfang, Tempo, Pulszonen, Erholung und Vier-Wochen-Trainingsplan. Fitness-Tracker, Trainingstagebuch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0e1214">
+<!-- Gewähltes Design setzen, bevor etwas zu sehen ist. Standard ist dunkel. -->
+<script>try{if(localStorage.getItem("design")==="light")document.documentElement.dataset.theme="light"}catch{}</script>
+<!-- Zeichen der Seite: zwei Bahnen eines Stadions, direkt eingebettet -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='4'%3E%3Crect x='2' y='6' width='28' height='20' rx='10' stroke='%23cf4526'/%3E%3Crect x='8' y='12' width='16' height='8' rx='4' stroke='%231479b0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="bibliotheken/leaflet/leaflet.css">
 <link rel="stylesheet" href="stil.css">
 </head>
 <body>
 <header class="kopf">
   <div class="rahmen kopf-zeile">
-    <h1>Laufen und Schwimmen</h1>
+    <h1>
+      <svg viewBox="0 0 32 24" aria-hidden="true"><rect x="2" y="2" width="28" height="20" rx="10" stroke="var(--laufen)"/><rect x="8" y="8" width="16" height="8" rx="4" stroke="var(--schwimmen)"/></svg>
+      <span>Laufen und Schwimmen</span>
+    </h1>
+    <!-- Am Computer oben, am Handy als Leiste am unteren Rand -->
     <nav id="navigation" aria-label="Bereiche">
-      <a href="#uebersicht">Übersicht</a>
-      <a href="#laufen">Laufen</a>
-      <a href="#schwimmen">Schwimmen</a>
-      <a href="#plan">Trainingsplan</a>
+      <a href="#uebersicht"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>Übersicht</a>
+      <a href="#einheiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c6 0 1-8 7-8s1-8 7-8"/><circle cx="5" cy="20" r="1.5"/><circle cx="19" cy="4" r="1.5"/></svg>Einheiten</a>
+      <a href="#laufen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4.5" r="1.7"/><path d="M6 10l4-2.5 4 1.5-3 5 4 2.5V21M10.5 14.5L8.5 18h-4M14 9l2 2.5h3"/></svg>Laufen</a>
+      <a href="#schwimmen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="9" r="1.7"/><path d="M6 13l5-3.5-3-3L13 5l4 7M3 17c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1"/></svg>Schwimmen</a>
+      <a href="#gesundheit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.5A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.5C20 15 12 20 12 20z"/><path d="M7 12h2.5l1.5-2.5 2 4 1.2-1.5H17"/></svg>Gesundheit</a>
+      <a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4M8.5 15l2.5 2.2 4.5-4"/></svg>Plan</a>
     </nav>
+    <button id="designwahl" class="designwahl" type="button">
+      <svg class="sonne" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>
+      <svg class="mond" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+    </button>
   </div>
 </header>
 <p id="beispielhinweis" class="beispielhinweis" hidden>Beispieldaten: Alle Werte sind erfunden, bis dein Garmin-Konto verbunden ist.</p>
-<main id="inhalt"><p class="rahmen laden">Trainingsdaten werden geladen …</p></main>
+<main id="inhalt" class="rahmen"><p class="laden">Trainingsdaten werden geladen …</p></main>
 <footer class="rahmen fuss"><p id="datenstand"></p></footer>
 <div id="kurzinfo" class="kurzinfo" role="status" hidden></div>
 <script type="module" src="js/haupt.js"></script>

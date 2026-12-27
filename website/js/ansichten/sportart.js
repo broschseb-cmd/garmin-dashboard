@@ -4,7 +4,7 @@ import {
   filtere, mittelwert, mittleresTempo, plusTage, summe, vergleichMitVorher, zeitraumBeginn,
 } from "../auswertung.js";
 import { liniendiagramm, zonendiagramm } from "../diagramme.js";
-import { abschnitt, html, kennzahlen, tabelle } from "../elemente.js";
+import { abschnitt, html, karte, kennzahlen, tabelle } from "../elemente.js";
 import { dauer, distanz, tagUndDatum, tempo, zahl } from "../format.js";
 
 const MAX_TABELLENZEILEN = 10;
@@ -67,17 +67,17 @@ export function sportart(daten, sport, wochen, zeitraumwahl) {
         { name: "Ø Tempo", wert: tempo(mittleresTempo(einheiten)), einheit: tempoEinheit },
         { name: istLauf ? "Längster Lauf" : "Längste Einheit", ...zahlMitEinheit(laengste, sport) },
         besondereKennzahl(daten, sport, einheiten),
-      ].filter(Boolean))),
-    abschnitt({ titel: "Entwicklung", getoent: true }, html("div", { class: "zwei" },
-      liniendiagramm({
+      ].filter(Boolean), `karten ${sport}`)),
+    abschnitt({ titel: "Entwicklung" }, html("div", { class: "raster-karten" },
+      karte(7, liniendiagramm({
         titel: `Tempo in ${tempoEinheit}`, untertitel: "je Einheit, schneller steht oben", spaltentitel: "Tempo",
         punkte: einheiten.map((a) => ({ datum: a.datum, wert: a.tempo_s })),
         farbe: `var(--${sport})`, format: tempo, istTempo: true,
-      }),
-      zweitesDiagramm(daten, sport, einheiten, beginn))),
-    abschnitt({ titel: "Intensität und Einheiten" }, html("div", { class: "zwei" },
-      zonendiagramm(einheiten, istLauf ? daten.pulszonen : null),
-      html("div", null,
+      })),
+      karte(5, zweitesDiagramm(daten, sport, einheiten, beginn)))),
+    abschnitt({ titel: "Intensität und Einheiten" }, html("div", { class: "raster-karten" },
+      karte(5, zonendiagramm(einheiten, istLauf ? daten.pulszonen : null)),
+      karte(7,
         html("h3", null, einheiten.length > MAX_TABELLENZEILEN ? `Letzte ${MAX_TABELLENZEILEN} Einheiten` : "Alle Einheiten"),
         tabelle(spalten, einheiten.toReversed().slice(0, MAX_TABELLENZEILEN))))),
   ];

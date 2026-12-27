@@ -48,3 +48,19 @@ export function kurzdatum(text) {
 export function tagUndDatum(text) {
   return `${WOCHENTAGE[alsDatum(text).getDay()]} ${kurzdatum(text)}`;
 }
+
+/** Nur der Wochentag: Do. */
+export function wochentagVon(text) {
+  return WOCHENTAGE[alsDatum(text).getDay()];
+}
+
+/** Sekunden als 7 h 25 min. */
+export function stundenUndMinuten(sekunden) {
+  const minuten = Math.round(sekunden / 60);
+  return minuten < 60 ? `${minuten} min` : `${Math.floor(minuten / 60)} h ${minuten % 60} min`;
+}
+
+/** Minuten seit Mitternacht als 14:30. */
+export function uhrzeit(minuten) {
+  return `${Math.floor(minuten / 60)}:${String(minuten % 60).padStart(2, "0")}`;
+}

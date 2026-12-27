@@ -38,6 +38,8 @@ class Trainingskonfiguration:
     ziel: Wettkampfziel | None
     gesundheitsdaten_zeigen: bool
     startzeiten_zeigen: bool
+    orte_zeigen: bool
+    strecken_rand_ausblenden_m: float
 
 
 def _wochentage_zu_nummern(kuerzel_liste: list[str], feldname: str) -> list[int]:
@@ -74,4 +76,6 @@ def lade_konfiguration(datei: Path = KONFIGURATIONSDATEI) -> Trainingskonfigurat
         ziel=_lies_ziel(rohdaten.get("ziel")),
         gesundheitsdaten_zeigen=bool(rohdaten["gesundheitsdaten_zeigen"]),
         startzeiten_zeigen=bool(rohdaten["startzeiten_zeigen"]),
+        orte_zeigen=bool(rohdaten["orte_zeigen"]),
+        strecken_rand_ausblenden_m=float(rohdaten["strecken_rand_ausblenden_m"]),
     )

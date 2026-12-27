@@ -45,7 +45,7 @@ export function wochenumfaenge(aktivitaeten, sport, heute, anzahlWochen) {
   const wochen = [];
   for (let montag = zeitraumBeginn(heute, anzahlWochen); montag <= heute; montag = plusTage(montag, 7)) {
     const einheiten = filtere(aktivitaeten, sport, montag, plusTage(montag, 7));
-    wochen.push({ montag, distanz_m: summe(einheiten, "distanz_m"), anzahl: einheiten.length });
+    wochen.push({ datum: montag, distanz_m: summe(einheiten, "distanz_m"), anzahl: einheiten.length });
   }
   return wochen;
 }

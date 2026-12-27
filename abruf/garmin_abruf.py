@@ -7,13 +7,17 @@ import time
 from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from typing import Any
+from zipfile import BadZipFile
 
 from garmin_personal_api import (
+    GarminPersonalApiError,
     GarminPersonalApiClient,
     HttpError,
     PersonalApiAuthenticator,
     resolve_api_key,
 )
+
+from .strecken import lies_messpunkte
 
 protokoll = logging.getLogger(__name__)
 
@@ -24,6 +28,9 @@ TAGE_JE_ANFRAGE = 28
 AKTIVITAETEN_JE_SEITE = 100
 PAUSE_ZWISCHEN_ANFRAGEN_S = 1.0
 VERSUCHE_JE_ANFRAGE = 4
+# Blutsauerstoff gibt es nur tageweise
+SAUERSTOFF_TAGE = 7
+AUFZEICHNUNGEN_JE_LAUF = 40
 VORUEBERGEHENDE_FEHLER = {429, 500, 502, 503, 504}
 
 
@@ -58,9 +65,8 @@ def _als_liste(antwort: Any, huellenfeld: str | None = None) -> list[dict]:
     return antwort if isinstance(antwort, list) else []
 
 
-def _hole_aktivitaeten(client: GarminPersonalApiClient, heute: date) -> list[dict]:
+def _hole_aktivitaeten(client: GarminPersonalApiClient, beginn: date, heute: date) -> list[dict]:
     """Blättert durch alle Aktivitäten des Zeitraums."""
-    beginn = heute - timedelta(days=AKTIVITAETEN_ZEITRAUM_TAGE)
     aktivitaeten: list[dict] = []
     while True:
         seite = _als_liste(
@@ -78,6 +84,32 @@ def _hole_aktivitaeten(client: GarminPersonalApiClient, heute: date) -> list[dic
             return aktivitaeten
 
 
+def _hole_messpunkte(
+    client: GarminPersonalApiClient, aktivitaeten: list[dict], bekannte: frozenset[tuple[str, str]]
+) -> dict[Any, list[dict]]:
+    """Lädt fehlende Aufzeichnungen, neueste zuerst und je Lauf begrenzt. Der Rest folgt beim nächsten Mal."""
+    messpunkte: dict[Any, list[dict]] = {}
+    neueste_zuerst = sorted(aktivitaeten, key=lambda a: a.get("startTimeLocal") or "", reverse=True)
+    for aktivitaet in neueste_zuerst:
+        beginn, kennung = aktivitaet.get("startTimeLocal") or "", aktivitaet.get("activityId")
+        if not kennung or (beginn[:10], beginn[11:16]) in bekannte:
+            continue
+        if len(messpunkte) >= AUFZEICHNUNGEN_JE_LAUF:
+            break
+        try:
+            messpunkte[kennung] = lies_messpunkte(_mit_wiederholung(lambda: client.download_activity(kennung)))
+        except HttpError as fehler:
+            if fehler.status_code in VORUEBERGEHENDE_FEHLER:
+                protokoll.warning("Aufzeichnungen folgen später (HTTP %s)", fehler.status_code)
+                break
+            messpunkte[kennung] = []
+        except (GarminPersonalApiError, ValueError, KeyError, RuntimeError, BadZipFile) as fehler:
+            # Von Hand eingetragene Einheiten haben keine lesbare Datei
+            protokoll.warning("Eine Aufzeichnung ist nicht lesbar (%s)", type(fehler).__name__)
+            messpunkte[kennung] = []
+    return messpunkte
+
+
 def _hole_optional(bezeichnung: str, abruf: Callable[[], list]) -> list:
     """Gesundheitswerte sind Beiwerk: Fehlen sie, läuft der Abruf trotzdem weiter."""
     try:
@@ -90,15 +122,23 @@ def _hole_optional(bezeichnung: str, abruf: Callable[[], list]) -> list:
         return []
 
 
-def hole_rohdaten(heute: date) -> dict[str, list[dict]]:
+def hole_rohdaten(
+    heute: date,
+    aktivitaeten_tage: int = AKTIVITAETEN_ZEITRAUM_TAGE,
+    gesundheit_tage: int = GESUNDHEIT_ZEITRAUM_TAGE,
+    bekannte_aufzeichnungen: frozenset[tuple[str, str]] = frozenset(),
+    ist_vollstaendig: bool = True,
+) -> dict[str, Any]:
     """Meldet sich an und sammelt alle Rohdaten für das Dashboard.
 
+    bekannte_aufzeichnungen nennt (Datum, Uhrzeit) der Einheiten, deren Datei nicht mehr nötig ist.
+    Der schnelle Abruf (ist_vollstaendig=False) spart Anfragen, die sich selten ändern.
     Der Key kommt aus der Umgebungsvariable GARMIN_PERSONAL_API_KEY.
     """
     with PersonalApiAuthenticator() as anmeldung:
         zugangstoken = anmeldung.obtain_token(resolve_api_key())
 
-    gesundheit_beginn = heute - timedelta(days=GESUNDHEIT_ZEITRAUM_TAGE)
+    gesundheit_beginn = heute - timedelta(days=gesundheit_tage)
 
     with GarminPersonalApiClient(zugangstoken.access_token) as client:
 
@@ -110,13 +150,28 @@ def hole_rohdaten(heute: date) -> dict[str, list[dict]]:
                 eintraege.extend(_als_liste(antwort, huellenfeld))
             return eintraege
 
+        aktivitaeten = _hole_aktivitaeten(client, heute - timedelta(days=aktivitaeten_tage), heute)
+        sauerstoff_tage = [heute - timedelta(days=n) for n in range(SAUERSTOFF_TAGE)] if ist_vollstaendig else []
         return {
-            "aktivitaeten": _hole_aktivitaeten(client, heute),
+            "aktivitaeten": aktivitaeten,
+            "messpunkte": _hole_messpunkte(client, aktivitaeten, bekannte_aufzeichnungen),
             "tageswerte": _hole_optional("Tageswerte", lambda: ueber_abschnitte(client.get_daily_summaries, "data")),
             "schlaf": _hole_optional("Schlaf", lambda: ueber_abschnitte(client.get_daily_sleep_summaries)),
             "hfv": _hole_optional("HFV", lambda: ueber_abschnitte(client.get_daily_hrv_summaries, "hrvSummaries")),
             "vo2max": _hole_optional("VO2max", lambda: ueber_abschnitte(client.get_daily_vo2_max)),
             "pulszonen": _hole_optional(
                 "Pulszonen", lambda: _als_liste(_mit_wiederholung(client.get_heart_rate_zones))
+            ),
+            "gewicht": _hole_optional(
+                "Gewicht", lambda: ueber_abschnitte(client.get_weight_measurements, "dailyWeightSummaries")
+            ),
+            "sauerstoff": _hole_optional("Blutsauerstoff", lambda: [
+                antwort for tag in sauerstoff_tage
+                if isinstance(antwort := _mit_wiederholung(lambda: client.get_daily_spo2(tag)), dict)
+            ]),
+            # Heutiger Verlauf: je eine Antwort, zur einheitlichen Behandlung als Liste
+            "puls_heute": _hole_optional("Puls heute", lambda: [_mit_wiederholung(lambda: client.get_daily_heart_rate(heute))]),
+            "energie_heute": _hole_optional(
+                "Body Battery", lambda: _als_liste(_mit_wiederholung(lambda: client.get_daily_body_battery(heute, heute)))
             ),
         }
