@@ -14,7 +14,7 @@ export function hatStrecke(aktivitaet) {
 }
 
 export function streckenkarte(aktivitaet) {
-  const flaeche = html("div", { class: "streckenkarte", role: "region", "aria-label": `Strecke: ${aktivitaet.art}` });
+  const flaeche = html("div", { class: "streckenkarte", role: "region", style: `--leuchtfarbe:var(--${aktivitaet.sport})`, "aria-label": `Strecke: ${aktivitaet.art}` });
   // Leaflet braucht die endgültige Größe, deshalb erst nach dem Einfügen in die Seite
   requestAnimationFrame(() => {
     if (!flaeche.isConnected) return;

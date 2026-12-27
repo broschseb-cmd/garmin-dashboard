@@ -21,7 +21,7 @@ function bahn(sport, abstand, anteil) {
   const verlauf = { d: bahnverlauf(abstand), stroke: `var(--${sport})`, pathLength: 100 };
   return [
     svg("path", { ...verlauf, class: "spur" }),
-    anteil > 0 ? svg("path", { ...verlauf, "stroke-dasharray": `${anteil * 100} 200` }) : null,
+    anteil > 0 ? svg("path", { ...verlauf, style: `--leuchtfarbe:var(--${sport})`, "stroke-dasharray": `${anteil * 100} 200` }) : null,
   ];
 }
 

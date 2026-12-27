@@ -223,7 +223,7 @@ export function liniendiagramm({ titel, untertitel, punkte, farbe, format, spalt
     return [
       ...rasterlinien(werte, y, breite, istTempo ? format : (w) => w.toLocaleString("de-DE")),
       ...(band ? [band] : []),
-      svg("path", { d: pfad, fill: "none", stroke: farbe, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+      svg("path", { class: "linie", style: `--leuchtfarbe:${farbe}`, d: pfad, fill: "none", stroke: farbe, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }),
       svg("circle", { cx: x(letzter), cy: y(letzter.wert), r: 5, fill: farbe, stroke: "var(--karte)", "stroke-width": 2 }),
       svg("text", { class: "beschriftung", x: x(letzter) + 10, y: y(letzter.wert) + 5 }, format(letzter.wert)),
       ...datumsachse, fadenkreuz, marke, trefferflaeche,

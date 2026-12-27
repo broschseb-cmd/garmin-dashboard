@@ -2,7 +2,7 @@
 @font-face{font-family:"Hanken Grotesk";font-weight:100 900;font-display:swap;src:url(schriften/hanken-grotesk-latin-wght-normal.woff2) format("woff2")}
 
 /* ---------- Farben: Standard ist dunkel, der Knopf im Kopf stellt auf hell um.
-   light-dark(hell, dunkel) richtet sich nach color-scheme. Neutrale Flächen, Farbe tragen nur die Sportarten ---------- */
+   light-dark(hell, dunkel) richtet sich nach color-scheme. Neutrale Flächen, Neonfarben tragen nur die Sportarten ---------- */
 :root{
   color-scheme:dark;
   --grund:light-dark(#f2f4f4,#0e1214);
@@ -11,22 +11,23 @@
   --schrift:light-dark(#141b1d,#eef2f3);
   --schrift-leise:light-dark(#5a666b,#a0adb3);
   --linie:light-dark(#e3e8e9,#293236);
-  --laufen:light-dark(#cf4526,#e8663f);
-  --schwimmen:light-dark(#1479b0,#2f95cf);
-  /* Farbige Karten: immer dunkel genug für weiße Schrift */
-  --karte-laufen:light-dark(#c03d20,#97331c);
-  --karte-schwimmen:light-dark(#0f6a9c,#10587f);
+  --laufen:light-dark(#db0068,#ff2d8a);
+  --schwimmen:light-dark(#0080b8,#00c8ff);
+  /* Farbige Karten: Neon mit dunkler Schrift, im hellen Design kräftig mit weißer */
+  --schrift-auf-farbe:light-dark(#ffffff,#0b0f11);
+  --karte-laufen:light-dark(#cc0061,#ff2d8a);
+  --karte-schwimmen:light-dark(#0073a6,#00c8ff);
   /* Pulszonen: ein Farbton, von leicht nach hart */
-  --zone1:light-dark(#e9a08c,#7d3421);--zone2:light-dark(#dc7a60,#a8452b);--zone3:light-dark(#cf4526,#d25a37);
-  --zone4:light-dark(#a53318,#ee8c6c);--zone5:light-dark(#74200c,#f8c3b1);
+  --zone1:light-dark(#f59ac4,#6e1540);--zone2:light-dark(#ec5c9f,#a81a5e);--zone3:light-dark(#db0068,#ff2d8a);
+  --zone4:light-dark(#9c004a,#ff7db6);--zone5:light-dark(#630030,#ffc9e0);
   --radius-karte:20px;
   --radius-innen:12px;
   --innenabstand:24px;
   --abstand:16px;
 
   /* Gesundheit und übrige Sportarten */
-  --andere:light-dark(#8a6400,#b58a2a);
-  --koerper:light-dark(#0b7f68,#279e84);
+  --andere:light-dark(#7a2fe0,#b06bff);
+  --koerper:light-dark(#3d8000,#a6ff1f);
 }
 :root[data-theme=light]{color-scheme:light}
 
@@ -78,7 +79,7 @@ nav a[aria-current]{background:var(--schrift);color:var(--grund);font-weight:600
 /* ---------- Diese Woche: Stadionrunde ---------- */
 .wochenkarte{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 40px;align-items:center}
 .stadion{position:relative}
-.stadion svg{display:block;width:100%;height:auto}
+.stadion svg{overflow:visible;display:block;width:100%;height:auto}
 .stadion path{fill:none;stroke-width:26;stroke-linecap:round}
 .stadion .spur{opacity:.16}
 .stadion .ziellinie{stroke:var(--karte);stroke-width:4;stroke-linecap:butt}
@@ -97,9 +98,9 @@ nav a[aria-current]{background:var(--schrift);color:var(--grund);font-weight:600
 .tagesmarken{display:flex;gap:4px;min-height:14px;align-items:center}
 .marke{width:14px;height:14px;border-radius:50%;border:2px solid var(--markenfarbe)}
 .marke.gemacht{background:var(--markenfarbe)}
-.marke.laufen,.sportpunkt.laufen{--markenfarbe:var(--laufen)}
-.marke.andere,.sportpunkt.andere{--markenfarbe:var(--andere)}
-.marke.schwimmen,.sportpunkt.schwimmen{--markenfarbe:var(--schwimmen);border-radius:4px}
+.marke.laufen,.sportpunkt.laufen{--markenfarbe:var(--laufen);--leuchtfarbe:var(--laufen)}
+.marke.andere,.sportpunkt.andere{--markenfarbe:var(--andere);--leuchtfarbe:var(--andere)}
+.marke.schwimmen,.sportpunkt.schwimmen{--markenfarbe:var(--schwimmen);--leuchtfarbe:var(--schwimmen);border-radius:4px}
 .legende{grid-column:1/-1;margin-top:-12px;font-size:14px;color:var(--schrift-leise);display:flex;flex-wrap:wrap;gap:4px 20px}
 .legende span{display:inline-flex;align-items:center;gap:8px}
 .legende .marke{--markenfarbe:var(--schrift-leise);width:12px;height:12px}
@@ -126,13 +127,13 @@ nav a[aria-current]{background:var(--schrift);color:var(--grund);font-weight:600
 .kennzahlen.karten dt{margin-bottom:auto;padding-bottom:12px}
 .kennzahlen.karten dd small{font-size:16px}
 .kennzahlen.karten .vergleich{font-size:14px}
-.kennzahlen.karten>div:first-child{color:#fff}
+.kennzahlen.karten>div:first-child{color:var(--schrift-auf-farbe)}
 .kennzahlen.laufen>div:first-child{background:var(--karte-laufen)}
 .kennzahlen.schwimmen>div:first-child{background:var(--karte-schwimmen)}
-.kennzahlen.karten>div:first-child :is(dt,.vergleich){color:#fff}
+.kennzahlen.karten>div:first-child :is(dt,.vergleich){color:inherit}
 
 /* ---------- Letzte Einheit ---------- */
-.letzte{display:flex;flex-direction:column;gap:20px;color:#fff}
+.letzte{display:flex;flex-direction:column;gap:20px;color:var(--schrift-auf-farbe)}
 .letzte.laufen{background:var(--karte-laufen)}
 .letzte.schwimmen{background:var(--karte-schwimmen)}
 .letzte.andere{background:var(--vertieft);color:var(--schrift)}
@@ -141,7 +142,7 @@ nav a[aria-current]{background:var(--schrift);color:var(--grund);font-weight:600
 .letzte .distanz{font-size:56px;font-weight:600;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .letzte .distanz small{font-size:22px;letter-spacing:0}
 .letzte .kennzahlen{grid-template-columns:1fr 1fr;gap:16px;margin-top:auto}
-.letzte .kennzahlen dt{color:#fff}
+.letzte .kennzahlen dt{color:inherit}
 .letzte .kennzahlen dd{font-size:22px}
 
 /* ---------- Heute: kleine Karten ---------- */
@@ -266,3 +267,12 @@ td:last-child,th:last-child{padding-right:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+
+/* ---------- Neonleuchten, nur im dunklen Design und nur an Messwerten ---------- */
+[data-theme=dark] nav a[aria-current]{background:var(--koerper);color:var(--schrift-auf-farbe)}
+[data-theme=dark] .stadion path[stroke-dasharray],
+[data-theme=dark] .marke.gemacht{filter:drop-shadow(0 0 7px var(--leuchtfarbe,transparent))}
+[data-theme=dark] .fortschritt span{box-shadow:0 0 10px var(--koerper)}
+[data-theme=dark] .leaflet-overlay-pane path,
+[data-theme=dark] .linie{filter:drop-shadow(0 0 5px var(--leuchtfarbe,transparent))}
+@media (max-width:760px){[data-theme=dark] nav a[aria-current]{background:none;color:var(--koerper)}}
