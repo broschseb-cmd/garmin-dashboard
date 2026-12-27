@@ -1,0 +1,8 @@
+# Persönliche Trainingsdaten gehören nie ins Repository
+website/daten/dashboard.json
+# Garmin-Zugangsdaten gehören nie ins Repository
+.env
+*.key
+__pycache__/
+.pytest_cache/
+.venv/

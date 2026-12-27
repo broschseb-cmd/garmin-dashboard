@@ -1,0 +1,103 @@
+# Holt die Garmin-Daten und veröffentlicht das Dashboard auf GitHub Pages.
+# Solange das Secret GARMIN_PERSONAL_API_KEY fehlt, laufen erfundene Beispieldaten.
+name: Dashboard aktualisieren
+
+on:
+  # Zweimal täglich, nicht zur vollen Stunde, weil GitHub dann oft überlastet ist
+  schedule:
+    - cron: "17 6 * * *"
+      timezone: "Europe/Berlin"
+    - cron: "17 19 * * *"
+      timezone: "Europe/Berlin"
+  # Bei Bedarf: Knopf "Run workflow" auf der Actions-Seite
+  workflow_dispatch:
+  # Nach jeder Änderung an Code oder Trainingseinstellungen
+  push:
+    branches: [main]
+
+permissions: {}
+
+# Nie zwei Abrufe gleichzeitig
+concurrency:
+  group: dashboard
+
+jobs:
+  # Solange GitHub Pages nicht eingeschaltet ist, wird übersprungen statt mit Fehlermail abgebrochen
+  einrichtung:
+    runs-on: ubuntu-latest
+    permissions:
+      pages: read
+    outputs:
+      vollstaendig: ${{ steps.pruefung.outputs.vollstaendig }}
+    steps:
+      - name: GitHub Pages prüfen
+        id: pruefung
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          quelle=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || true)
+          if [ "$quelle" = "workflow" ]; then
+            echo "vollstaendig=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GitHub Pages ist noch nicht eingerichtet: Settings > Pages > Source > GitHub Actions."
+            echo "vollstaendig=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  daten:
+    needs: einrichtung
+    if: needs.einrichtung.outputs.vollstaendig == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Garmin-Daten abrufen und Plan berechnen
+        env:
+          GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+        run: |
+          if [ -n "$GARMIN_PERSONAL_API_KEY" ]; then
+            python -m abruf
+          else
+            echo "::notice::Es liegt noch kein Garmin-Key vor, deshalb laufen Beispieldaten."
+            python -m abruf --beispiel
+          fi
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website
+          # Ältere Stände braucht niemand
+          retention-days: 1
+
+  veroeffentlichen:
+    needs: daten
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: pages
+
+  # In öffentlichen Repositories schaltet GitHub Zeitpläne nach 60 Tagen ohne Änderung ab.
+  # Erneutes Einschalten soll diese Frist neu starten.
+  zeitplan-erhalten:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/dashboard-aktualisieren.yml/enable" || echo "::warning::Zeitplan ließ sich nicht verlängern."

@@ -1,0 +1,147 @@
+/* ---------- Schriften (liegen lokal, kein Abruf bei Dritten) ---------- */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(schriften/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(schriften/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(schriften/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+
+/* ---------- Farben: Tartanbahn und Schwimmbecken ---------- */
+:root{
+  color-scheme:light dark;
+  --grund:light-dark(#ffffff,#10171c);
+  --flaeche:light-dark(#f1f4f5,#182229);
+  --schrift:light-dark(#16211f,#eef3f4);
+  --schrift-leise:light-dark(#56636a,#a3b1b8);
+  --linie:light-dark(#dde3e5,#2b3840);
+  --laufen:light-dark(#cf4526,#e8663f);
+  --schwimmen:light-dark(#1479b0,#2f95cf);
+  /* Bahnflächen: immer dunkel genug für weiße Schrift */
+  --bahn-laufen:light-dark(#b93a1d,#8f2f1a);
+  --bahn-laufen-rest:light-dark(#8c2a14,#5a2013);
+  --bahn-schwimmen:light-dark(#0f6a9c,#10557c);
+  --bahn-schwimmen-rest:light-dark(#0a4a70,#0b3852);
+  /* Pulszonen: ein Farbton, von leicht nach hart */
+  --zone1:#e9a08c;--zone2:#dc7a60;--zone3:#cf4526;--zone4:#a53318;--zone5:#74200c;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--zone1:#7d3421;--zone2:#a8452b;--zone3:#d25a37;--zone4:#ee8c6c;--zone5:#f8c3b1}}
+:root[data-theme=dark]{--zone1:#7d3421;--zone2:#a8452b;--zone3:#d25a37;--zone4:#ee8c6c;--zone5:#f8c3b1}
+
+/* ---------- Grundlagen ---------- */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--grund);color:var(--schrift);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:28px}h2{font-size:34px}h3{font-size:22px}
+p{margin:0}
+.rahmen{max-width:1240px;margin-inline:auto;padding-inline:20px}
+.leise{color:var(--schrift-leise)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--schwimmen);outline-offset:2px;border-radius:4px}
+
+/* ---------- Kopfzeile ---------- */
+.kopf{border-bottom:1px solid var(--linie)}
+.kopf-zeile{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 32px;padding-top:12px}
+nav{display:flex;gap:24px;overflow-x:auto}
+nav a{flex:none;display:flex;align-items:center;min-height:44px;text-decoration:none;color:var(--schrift-leise);border-bottom:3px solid transparent}
+nav a:hover{color:var(--schrift)}
+nav a[aria-current]{color:var(--schrift);font-weight:600;border-color:var(--schrift)}
+.beispielhinweis{background:var(--flaeche);text-align:center;padding:8px 20px;font-size:15px}
+.laden{padding-block:80px}
+.fuss{padding-block:28px 40px;color:var(--schrift-leise);font-size:15px}
+
+/* ---------- Bahnen: Wochenfortschritt ---------- */
+.bahn{position:relative;color:#fff;overflow:hidden}
+.bahn.laufen{background:var(--bahn-laufen-rest)}
+.bahn.schwimmen{background:var(--bahn-schwimmen-rest)}
+.bahn-stand{position:absolute;inset:0 auto 0 0}
+.laufen .bahn-stand{background:var(--bahn-laufen)}
+.schwimmen .bahn-stand{background:var(--bahn-schwimmen)}
+/* Standmarke nur am Rand, damit sie keinen Text kreuzt */
+.bahn-stand::before,.bahn-stand::after{content:"";position:absolute;right:0;z-index:2;width:6px;height:28px;background:#fff}
+.bahn-stand::before{top:0}.bahn-stand::after{bottom:0}
+/* Kreidelinien der Laufbahn und Leine der Schwimmbahn */
+.bahn::before,.bahn::after{content:"";position:absolute;inset-inline:0;z-index:1}
+.bahn.laufen::before{top:12px;height:3px;background:#ffffffb3}
+.bahn.laufen::after{bottom:12px;height:3px;background:#ffffffb3}
+.bahn.schwimmen::before,.bahn.schwimmen::after{height:9px;background:repeating-linear-gradient(90deg,#fff 0 20px,transparent 20px 23px,#f2c230 23px 43px,transparent 43px 46px);border-radius:5px;opacity:.85}
+.bahn.schwimmen::before{top:10px}.bahn.schwimmen::after{bottom:10px}
+.bahn-inhalt{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 32px;padding-block:40px 38px}
+.bahn-zahl{font:600 clamp(52px,9vw,92px)/.9 "Barlow Condensed","Arial Narrow",sans-serif}
+.bahn-zahl small{font-size:.42em}
+.bahn-text{font-size:18px;max-width:34ch}
+
+/* ---------- Abschnitte ---------- */
+.abschnitt{padding-block:36px}
+.abschnitt.getoent{background:var(--flaeche)}
+.abschnitt-kopf{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:24px}
+.zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:36px 48px}
+.zeitraum{display:flex;gap:4px;border:0;margin:0;padding:0}
+.zeitraum button{font:inherit;min-height:44px;padding:0 14px;border:1px solid var(--linie);background:var(--grund);color:var(--schrift);border-radius:6px;cursor:pointer}
+.zeitraum button:hover{border-color:var(--schrift-leise)}
+.zeitraum button[aria-pressed=true]{background:var(--schrift);color:var(--grund);border-color:var(--schrift)}
+
+/* ---------- Kennzahlen ---------- */
+.kennzahlen{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:24px 28px;margin:0}
+.kennzahlen div{display:flex;flex-direction:column}
+.kennzahlen dt{color:var(--schrift-leise);font-size:15px}
+.kennzahlen dd{margin:0;font:600 38px/1.15 "Barlow Condensed","Arial Narrow",sans-serif}
+.kennzahlen dd small{font-size:.55em}
+.kennzahlen .vergleich{font:400 15px/1.4 Barlow,system-ui,sans-serif;color:var(--schrift-leise)}
+
+/* ---------- Diagramme ---------- */
+.diagramm{margin:0}
+.diagramm figcaption{margin-bottom:10px}
+.diagramm svg{display:block;width:100%;height:220px;overflow:visible;touch-action:pan-y}
+.achse{fill:var(--schrift-leise);font-size:13px;font-variant-numeric:tabular-nums}
+.beschriftung{fill:var(--schrift);font-size:14px;font-weight:600}
+.raster{stroke:var(--linie)}
+.saeule{transition:opacity .12s}
+.saeule-ziel:hover .saeule,.saeule-ziel:focus .saeule{opacity:.72}
+.saeule-ziel:focus{outline:none}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--schrift-leise);font-size:15px;min-height:32px;width:max-content}
+.kurzinfo{position:fixed;z-index:9;pointer-events:none;background:var(--schrift);color:var(--grund);padding:7px 11px;border-radius:6px;font-size:14px;line-height:1.35;max-width:240px}
+.kurzinfo strong{display:block;font-size:16px}
+.zonenbalken{display:flex;gap:2px;height:28px}
+.zonenbalken span{border-radius:4px}
+.zonenliste{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+.zonenliste li{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center}
+.zonenliste i{width:14px;height:14px;border-radius:3px}
+
+/* ---------- Tabellen ---------- */
+.rollbar{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:400;color:var(--schrift-leise);font-size:14px;text-align:left}
+th,td{padding:9px 16px 9px 0;border-bottom:1px solid var(--linie);white-space:nowrap}
+.zahl{text-align:right}
+td:last-child,th:last-child{padding-right:0}
+
+/* ---------- Einheiten und Plan ---------- */
+.einheiten{list-style:none;margin:10px 0 0;padding:0}
+.einheit{display:grid;grid-template-columns:86px 1fr auto;gap:2px 16px;padding-block:14px;border-bottom:1px solid var(--linie)}
+.einheit:last-child{border-bottom:0}
+.einheit .tag{font-weight:600;white-space:nowrap}
+.einheit .titel{font-weight:600;display:flex;align-items:baseline;gap:8px}
+.sportpunkt{flex:none;width:11px;height:11px;border-radius:50%}
+.sportpunkt.laufen{background:var(--laufen)}.sportpunkt.schwimmen{background:var(--schwimmen);border-radius:2px}
+.einheit .umfang{font:600 22px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;text-align:right}
+.einheit .ablauf{grid-column:2/-1;max-width:62ch}
+.einheit .tempo{grid-column:2/-1;color:var(--schrift-leise)}
+.einheit .status{color:var(--schrift-leise);font-size:15px}
+.einheit.heute{background:var(--flaeche);margin-inline:-12px;padding-inline:12px;border-radius:6px}
+.wochen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:44px 56px}
+.woche header{border-bottom:3px solid var(--schrift);padding-bottom:10px}
+.erholung{display:flex;gap:16px;align-items:start}
+.erholung svg{flex:none;width:44px;height:44px}
+.hinweisliste{margin:6px 0 0;padding-left:18px}
+
+@media (max-width:600px){
+  h2{font-size:29px}
+  nav{gap:18px}nav a{font-size:15px}
+  .einheit{grid-template-columns:76px 1fr auto;column-gap:8px}
+  .zeitraum button{padding-inline:11px}
+  .bahn-inhalt{padding-block:34px 32px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.messwerte{margin-top:28px}
+.messwerte .kennzahlen{grid-template-columns:1fr 1fr}

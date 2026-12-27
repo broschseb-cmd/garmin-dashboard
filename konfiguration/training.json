@@ -1,0 +1,9 @@
+{
+  "zeitzone": "Europe/Berlin",
+  "lauftage": ["Di", "Do", "So"],
+  "schwimmtage": ["Mo", "Fr"],
+  "startumfang": { "laufen_km": 12, "schwimmen_m": 2000 },
+  "ziel": null,
+  "gesundheitsdaten_zeigen": true,
+  "startzeiten_zeigen": true
+}

@@ -1,0 +1,4 @@
+# Offizieller Garmin-Client für die Personal API
+garmin-connect-personal-api-python==1.1.0
+# Zeitzonendaten für Windows (Linux bringt sie selbst mit)
+tzdata
